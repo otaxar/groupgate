@@ -1,32 +1,32 @@
-import React, { Component } from "react"
-import { Modal, Dropdown, Button, Form, Card, Grid, TextArea, Popup  } from "semantic-ui-react"
-import InlineError from "../messages/InlineError";
-import axiosInstance from "../../lib/axiosInstance";
+import React, { Component } from 'react'
+import { Modal, Dropdown, Button, Form, Card, Grid, TextArea, Popup  } from 'semantic-ui-react'
+import InlineError from '../messages/InlineError'
+import axiosInstance from '../../lib/axiosInstance'
 
 const inlineStyle = {
   modal: {
-    marginTop: "0px !important",
-    marginLeft: "auto",
-    marginRight: "auto"
+    marginTop: '0px !important',
+    marginLeft: 'auto',
+    marginRight: 'auto'
   }
-};
+}
 
 const statOptions = [
-  { key: "1", text: "Open", value: "Open" },
-  { key: "2", text: "Closed", value: "Closed" },
-];
+  { key: '1', text: 'Open', value: 'Open' },
+  { key: '2', text: 'Closed', value: 'Closed' },
+]
 
 class ModalAddGroup extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      name: props.name,
-      status: props.status,
-      course: props.course,
-      descr: props.descr,
-      owner: props.currName,
-      url: props.url,
-      git: props.git,
+      name: props.name || '',
+      status: props.status || '',
+      course: props.course || '',
+      descr: props.descr || '',
+      owner: props.currName || '',
+      url: props.url || '',
+      git: props.git || '',
       open: false,
       errors: {},
       nameOK: false,
@@ -38,14 +38,36 @@ class ModalAddGroup extends Component {
   componentDidMount() {
     if (this.props.udId) {
       let tmp = [];
-      axiosInstance.get("/userdetails/" + this.props.udId + "/coursesTaken")
+      axiosInstance.get('/userdetails/' + this.props.udId + '/coursesTaken')
         .then(response => {
           response.data.map((course) => {
             return tmp.push({ key: course.name, text: course.name, value: course.name });
           });
           this.setState({ courseOptions: tmp });
         })
-        .catch((error) => console.log("Cannot get courses: ", error.response));
+        .catch((error) => console.log('Cannot get courses: ', error.response));
+    }
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.editMode !== this.props.editMode || 
+        prevProps.name !== this.props.name ||
+        prevProps.status !== this.props.status ||
+        prevProps.course !== this.props.course ||
+        prevProps.descr !== this.props.descr ||
+        prevProps.url !== this.props.url ||
+        prevProps.git !== this.props.git) {
+      this.setState({
+        name: this.props.name || '',
+        status: this.props.status || '',
+        course: this.props.course || '',
+        descr: this.props.descr || '',
+        url: this.props.url || '',
+        git: this.props.git || '',
+        errors: {},
+        nameOK: !!this.props.name,
+        statusOK: !!this.props.status,
+      });
     }
   }
 
@@ -54,7 +76,6 @@ class ModalAddGroup extends Component {
       dimmer,
       open: true,
       errors: {},
-      url: ""
     });
   };
 
@@ -90,7 +111,7 @@ class ModalAddGroup extends Component {
           name: this.state.name,
           status: this.state.status,
           course: this.state.course,
-          descr: this.state.descr ? this.state.descr : "",
+          descr: this.state.descr ? this.state.descr : '',
           url: this.state.url,
           git: this.state.git
         };
@@ -101,7 +122,7 @@ class ModalAddGroup extends Component {
           status: this.state.status,
           course: this.state.course,
           owner: this.props.currName,
-          descr: this.state.descr ? this.state.descr : "",
+          descr: this.state.descr ? this.state.descr : '',
           url: this.state.url,
           git: this.state.git,
           rLock: false
@@ -113,21 +134,23 @@ class ModalAddGroup extends Component {
 
   render() {
     const { open, dimmer, errors, courseOptions, nameOK, statusOK } = this.state;
+    const isEdit = this.props.editMode;
 
     return (
       <div>
-        {this.props.editMode ?
+        {isEdit ? (
           <Popup
             trigger={
-              <Button icon="pencil" size="mini" basic floated="right" onClick={this.show("blurring")} />
+              <Button icon='pencil' size='mini' basic floated='right' onClick={this.show('blurring')} />
             }
-            content="Edit"
-            size="tiny"
+            content='Edit'
+            size='tiny'
           />
-          : <Button id="add" basic color="blue" onClick={this.show("blurring")}> + Add Group</Button>
-        }
-        <Modal size="tiny" dimmer={dimmer} open={open} onClose={this.close} style={inlineStyle.modal} >
-          <Modal.Header>+ Add Group</Modal.Header>
+        ) : (
+          <Button id='add' basic color='blue' onClick={this.show('blurring')}> + Add Group</Button>
+        )}
+        <Modal size='small' dimmer={dimmer} open={open} onClose={this.close} style={inlineStyle.modal} >
+          <Modal.Header>{isEdit ? 'Edit Group' : '+ Add Group'}</Modal.Header>
           <Modal.Content>
             <Card.Group itemsPerRow={1}>
               <Card>
@@ -141,12 +164,12 @@ class ModalAddGroup extends Component {
                               {errors.name && <InlineError text={errors.name} />}
                               <Form.Input
                                 fluid
-                                placeholder="Group name (required)"
-                                type="text"
-                                id="name"
-                                name="name"
-                                className="login-form-control"
-                                defaultValue={this.props.name}
+                                placeholder='Group name (required)'
+                                type='text'
+                                id='name'
+                                name='name'
+                                className='login-form-control'
+                                value={this.state.name}
                                 onChange={(e) => {
                                   this.setState({ name: e.target.value });
                                   if (e.target.value)
@@ -163,10 +186,9 @@ class ModalAddGroup extends Component {
                             <Dropdown
                               selection
                               options={statOptions}
-                              placeholder="Select Status (required)"
-                              value={this.props.status}
+                              placeholder='Select Status (required)'
+                              value={this.state.status}
                               onChange={(e, { value }) => {
-                                console.log("changing status: ", value);
                                 this.setState({ status: value, statusOK: true });
                               }}
                             />
@@ -177,10 +199,9 @@ class ModalAddGroup extends Component {
                             <Dropdown
                               selection
                               options={courseOptions}
-                              placeholder="Select Course"
-                              value={this.props.course}
+                              placeholder='Select Course'
+                              value={this.state.course}
                               onChange={(e, { value }) => {
-                                console.log("changing course: ", value);
                                 this.setState({ course: value });
                               }}
                             />
@@ -189,12 +210,12 @@ class ModalAddGroup extends Component {
                         <Grid.Row>
                           <Grid.Column width={16}>
                             <Form.Input
-                              id="descr"
-                              name="descr"
+                              id='descr'
+                              name='descr'
                               control={TextArea}
                               autoHeight
-                              placeholder="Description"
-                              defaultValue={this.props.descr}
+                              placeholder='Description'
+                              value={this.state.descr}
                               onChange={(e) => this.setState({ descr: e.target.value })}
                             />
                           </Grid.Column>
@@ -202,11 +223,11 @@ class ModalAddGroup extends Component {
                         <Grid.Row>
                           <Grid.Column>
                             <Form.Input
-                              id="url"
-                              name="url"
+                              id='url'
+                              name='url'
                               width={16}
-                              placeholder="Project website (Paste the HTTP address here) "
-                              defaultValue={this.props.url}
+                              placeholder='Project website (Paste the HTTP address here) '
+                              value={this.state.url}
                               onChange={(e) => this.setState({ url: e.target.value })}
                             />
                           </Grid.Column>
@@ -214,10 +235,10 @@ class ModalAddGroup extends Component {
                         <Grid.Row>
                           <Grid.Column width={16}>
                             <Form.Input
-                              id="git"
-                              name="git"
-                              placeholder="Git repository (Paste the HTTP address here) "
-                              defaultValue={this.props.git}
+                              id='git'
+                              name='git'
+                              placeholder='Git repository (Paste the HTTP address here) '
+                              value={this.state.git}
                               width={16}
                               onChange={(e) => this.setState({ git: e.target.value })}
                             />
@@ -234,15 +255,15 @@ class ModalAddGroup extends Component {
             </Card.Group>
           </Modal.Content>
           <Modal.Actions>
-            <Button color="black" onClick={this.close}>
+            <Button color='black' onClick={this.close}>
               Cancel
             </Button>
             <Button
               disabled={!(nameOK && statusOK)}
               positive
-              icon="checkmark"
-              labelPosition="right"
-              content="Save"
+              icon='checkmark'
+              labelPosition='right'
+              content='Save'
               onClick={this.onSubmit}
             />
           </Modal.Actions>
