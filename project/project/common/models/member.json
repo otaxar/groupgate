@@ -1,0 +1,27 @@
+{
+  "properties": {
+    "id": {
+      "type": "number",
+      "generated": true
+    },
+    "userId": {
+      "type": "number"
+    }
+  },
+  "relations": {
+    "userdetail": {
+      "type": "Userdetail",
+      "key": "userId",
+      "model": "Userdetail",
+      "foreignKey": "userId"
+    }
+  },
+  "acls": [
+    {
+      "method": "*",
+      "path": "/members/*",
+      "role": "user",
+      "scope": "@request.accessToken.id"
+    }
+  ]
+}

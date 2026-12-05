@@ -2,6 +2,9 @@
   "initial:before": {
     "loopback#favicon": {}
   },
+  "before:auth": {
+    "loopback#token": {}
+  },
   "initial": {
     "compression": {},
     "cors": {

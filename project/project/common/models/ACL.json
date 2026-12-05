@@ -1,0 +1,39 @@
+{
+  "acls": [
+    {
+      "method": "*",
+      "path": "/userdetails/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/courses/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/refs/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/groups/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/invites/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/members/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/ratings/*",
+      "role": "user"
+    }
+  ]
+}
