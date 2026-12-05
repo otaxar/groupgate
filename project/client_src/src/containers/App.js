@@ -1,11 +1,12 @@
 import React, { Component } from 'react';
 import { Route, Switch, Redirect } from 'react-router-dom';
 import { Container } from 'semantic-ui-react';
-import NavBar from '../components/NavBar';
+import NavBar2 from '../components/NavBar2';
 import SignUpForm from '../components/SignUpForm';
 import LoginForm from '../components/LoginForm';
 import MyProfilePage from '../containers/MyProfilePage';
 import OtherUsersPage from '../containers/OtherUsersPage';
+import GroupsPage from '../containers/GroupsPage';
 import InvitationsPage from '../containers/InvitationsPage';
 import Auth from '../lib/Auth';
 import axiosInstance from '../lib/axiosInstance';
@@ -70,7 +71,6 @@ class App extends Component {
     if (userId) {
       this.setState({ userId: userId, authSuccess: true, authMessage: message || 'Welcome back!' }, () => {
         this.fetchUserDetails();
-        // Clear success message after 5 seconds
         setTimeout(this.clearAuthMessage, 5000);
       });
     }
@@ -95,7 +95,7 @@ class App extends Component {
 
   updateBasicInfo(payload) {
     if (this.state.basicInfo && this.state.basicInfo.udId) {
-      axiosInstance.patch('/userdetails/' + this.state.basicInfo.udId, payload)
+      axiosInstance.put('/userdetails/' + this.state.basicInfo.udId, payload)
         .then((response) => {
           this.setState({ basicInfo: response.data });
         })
@@ -127,7 +127,7 @@ class App extends Component {
     var { userId, basicInfo, udId, ratings, ratingsLoaded, authSuccess, authMessage } = this.state;
     return (
       <Container>
-        <NavBar
+        <NavBar2
           userId={userId}
           basicInfo={basicInfo}
           onSignOut={this.onSignOut}
@@ -163,6 +163,16 @@ class App extends Component {
                 ratings={ratings}
                 ratingsLoaded={ratingsLoaded}
                 onUpdateBasicInfo={this.updateBasicInfo}
+              />
+            ) : (
+              <Redirect to='/' />
+            )}
+          </Route>
+          <Route exact path='/groups'>
+            {userId ? (
+              <GroupsPage
+                udId={udId}
+                currName={basicInfo ? basicInfo.username : ''}
               />
             ) : (
               <Redirect to='/' />

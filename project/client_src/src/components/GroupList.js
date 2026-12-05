@@ -18,8 +18,9 @@ class GroupList extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      groups: [],
-      memberships: [],
+      groups: [],              // Groups owned (admin)
+      memberships: [],         // list of membership refs
+      mGroups: [],             // Groups where being a member
       groupName: '',
       groupStatus: '',
       groupCourse: '',
@@ -51,17 +52,32 @@ class GroupList extends Component {
         })
         .catch((error) => console.log('Cannot get courses: ', error.response));
 
-      axiosInstance.get('/userdetails/' + this.props.udId + '/groups')
-        .then((response) => {
-          this.setState({ groups: response.data });
-        })
-        .catch((error) => console.log('Cannot get group: ', error.response));
+      // GET MY GROUPS (ADMIN) - groups where I am owner
+      if (this.props.admin) {
+        axiosInstance.get('/userdetails/' + this.props.udId + '/groups')
+          .then((response) => {
+            this.setState({ groups: response.data });
+          })
+          .catch((error) => console.log('Cannot get group: ', error.response));
+      }
 
-      axiosInstance.get('/userdetails/' + this.props.udId + '/members')
-        .then((response) => {
-          this.setState({ memberships: response.data });
-        })
-        .catch((error) => console.log('Cannot get memberships: ', error.response));
+      // GET MY GROUPS (MEMBER ONLY) - groups where I am a member
+      if (!this.props.admin) {
+        axiosInstance.get('/userdetails/' + this.props.udId + '/members')
+          .then((response) => {
+            this.setState({ memberships: response.data });
+          })
+          .then(() => {
+            for (let i = 0; i < this.state.memberships.length; i++) {
+              axiosInstance.get('/groups/' + this.state.memberships[i].groupId)
+                .then((response) => {
+                  this.setState({ mGroups: [...this.state.mGroups, response.data] });
+                })
+                .catch((error) => console.log('Get group error: ', error.response));
+            }
+          })
+          .catch((error) => console.log('Cannot get memberships: ', error.response));
+      }
     }
   }
 
@@ -147,12 +163,6 @@ class GroupList extends Component {
       .catch((error) => console.log('Cannot lock group: ', error.response));
   };
 
-  // Check if current user owns this group
-  isOwner = (group) => {
-    // group.owner is a boolean, or check if group.userId === this.props.userId
-    return group.owner === true || group.userId === this.props.userId;
-  };
-
   render() {
     const { open, dimmer, errors, courseOptions, nameOK, statusOK } = this.state;
     const statOptions = [
@@ -162,13 +172,17 @@ class GroupList extends Component {
 
     return (
       <div>
-        <Popup
-          trigger={
-            <Button id='add' basic color='blue' onClick={this.show('blurring')}> + Add Group</Button>
-          }
-          content='Add a new group'
-          size='tiny'
-        />
+        {this.props.addButton ? (
+          <Popup
+            trigger={
+              <Button id='add' basic color='blue' onClick={this.show('blurring')}> + Add Group</Button>
+            }
+            content='Add a new group'
+            size='tiny'
+          />
+        ) : (
+          <div></div>
+        )}
         <Modal size='small' dimmer={dimmer} open={open} onClose={this.close} style={inlineStyle.modal} >
           <Modal.Header>+ Add Group</Modal.Header>
           <Modal.Content>
@@ -289,28 +303,57 @@ class GroupList extends Component {
           </Modal.Actions>
         </Modal>
         <div>
-          {this.state.groups.map((group) => (
-            <Group
-              key={group.id}
-              index={group.id}
-              udId={this.props.udId}
-              userId={this.props.userId}
-              name={group.name}
-              status={group.status}
-              descr={group.descr}
-              course={group.course}
-              url={group.url}
-              git={group.git}
-              owner={group.owner}
-              admin={group.admin}
-              rLock={group.rLock}
-              delete={this.deleteGroup}
-              update={this.editGroup}
-              lockRating={this.lockGroup}
-              buttons={this.isOwner(group)}
-              rButtons={true}
-            />
-          ))}
+          {this.props.admin ? (
+            <Card.Group itemsPerRow={3}>
+              {this.state.groups.map((group) => (
+                <Group
+                  key={group.id}
+                  index={group.id}
+                  udId={this.props.udId}
+                  userId={this.props.userId}
+                  name={group.name}
+                  status={group.status}
+                  descr={group.descr}
+                  course={group.course}
+                  url={group.url}
+                  git={group.git}
+                  owner={group.owner}
+                  admin={group.admin}
+                  rLock={group.rLock}
+                  delete={this.deleteGroup}
+                  update={this.editGroup}
+                  lockRating={this.lockGroup}
+                  buttons={this.props.buttons}
+                  rButtons={this.props.rButtons}
+                />
+              ))}
+            </Card.Group>
+          ) : (
+            <Card.Group itemsPerRow={3}>
+              {this.state.mGroups.map((group) => (
+                <Group
+                  key={group.id}
+                  index={group.id}
+                  udId={this.props.udId}
+                  userId={this.props.userId}
+                  name={group.name}
+                  status={group.status}
+                  descr={group.descr}
+                  course={group.course}
+                  url={group.url}
+                  git={group.git}
+                  owner={group.owner}
+                  admin={group.admin}
+                  rLock={group.rLock}
+                  delete={this.deleteGroup}
+                  update={this.editGroup}
+                  lockRating={this.lockGroup}
+                  buttons={this.props.buttons}
+                  rButtons={this.props.rButtons}
+                />
+              ))}
+            </Card.Group>
+          )}
         </div>
       </div>
     );
