@@ -1,34 +1,7 @@
 {
-  "_meta": {
-    "sources": [
-      "loopback/common/models",
-      "loopback/server/models",
-      "../common/models",
-      "./models"
-    ],
-    "mixins": [
-      "loopback/common/mixins",
-      "loopback/server/mixins",
-      "../common/mixins",
-      "./mixins"
-    ]
-  },
   "User": {
     "dataSource": "db",
-    "extends": "loopback#Model",
     "public": true,
-    "properties": {
-      "id": {
-        "type": "number",
-        "generated": true
-      },
-      "username": {
-        "type": "string"
-      },
-      "password": {
-        "type": "string"
-      }
-    },
     "relations": {
       "userdetails": {
         "type": "Userdetail",
@@ -40,43 +13,23 @@
   },
   "AccessToken": {
     "dataSource": "db",
-    "public": false,
-    "extends": "loopback#Model"
+    "public": false
   },
   "ACL": {
     "dataSource": "db",
-    "public": false,
-    "extends": "loopback#Model"
+    "public": false
   },
   "RoleMapping": {
     "dataSource": "db",
-    "public": false,
-    "options": {
-      "strictObjectIDCoercion": true
-    },
-    "extends": "loopback#Model"
+    "public": false
   },
   "Role": {
     "dataSource": "db",
-    "public": false,
-    "extends": "loopback#Model"
+    "public": false
   },
   "userdetail": {
     "dataSource": "db",
     "public": false,
-    "extends": "loopback#Model",
-    "properties": {
-      "id": {
-        "type": "number",
-        "generated": true
-      },
-      "userId": {
-        "type": "number"
-      },
-      "name": {
-        "type": "string"
-      }
-    },
     "relations": {
       "user": {
         "type": "User",
@@ -89,19 +42,6 @@
   "course": {
     "dataSource": "db",
     "public": false,
-    "extends": "loopback#Model",
-    "properties": {
-      "id": {
-        "type": "number",
-        "generated": true
-      },
-      "userId": {
-        "type": "number"
-      },
-      "title": {
-        "type": "string"
-      }
-    },
     "relations": {
       "userdetail": {
         "type": "Userdetail",
@@ -114,19 +54,6 @@
   "ref": {
     "dataSource": "db",
     "public": false,
-    "extends": "loopback#Model",
-    "properties": {
-      "id": {
-        "type": "number",
-        "generated": true
-      },
-      "userId": {
-        "type": "number"
-      },
-      "provider": {
-        "type": "string"
-      }
-    },
     "relations": {
       "userdetail": {
         "type": "Userdetail",
@@ -139,19 +66,6 @@
   "group": {
     "dataSource": "db",
     "public": false,
-    "extends": "loopback#Model",
-    "properties": {
-      "id": {
-        "type": "number",
-        "generated": true
-      },
-      "userId": {
-        "type": "number"
-      },
-      "name": {
-        "type": "string"
-      }
-    },
     "relations": {
       "userdetail": {
         "type": "Userdetail",
@@ -164,19 +78,6 @@
   "invite": {
     "dataSource": "db",
     "public": false,
-    "extends": "loopback#Model",
-    "properties": {
-      "id": {
-        "type": "number",
-        "generated": true
-      },
-      "userId": {
-        "type": "number"
-      },
-      "email": {
-        "type": "string"
-      }
-    },
     "relations": {
       "userdetail": {
         "type": "Userdetail",
@@ -189,16 +90,6 @@
   "member": {
     "dataSource": "db",
     "public": false,
-    "extends": "loopback#Model",
-    "properties": {
-      "id": {
-        "type": "number",
-        "generated": true
-      },
-      "userId": {
-        "type": "number"
-      }
-    },
     "relations": {
       "userdetail": {
         "type": "Userdetail",
@@ -211,19 +102,6 @@
   "rating": {
     "dataSource": "db",
     "public": false,
-    "extends": "loopback#Model",
-    "properties": {
-      "id": {
-        "type": "number",
-        "generated": true
-      },
-      "userId": {
-        "type": "number"
-      },
-      "value": {
-        "type": "number"
-      }
-    },
     "relations": {
       "userdetail": {
         "type": "Userdetail",
