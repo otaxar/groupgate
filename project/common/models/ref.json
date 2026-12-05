@@ -1,62 +1,30 @@
 {
-  "name": "ref",
-  "base": "PersistedModel",
-  "idInjection": true,
-  "options": {
-    "validateUpsert": true
-  },
   "properties": {
-    "provider": {"type": "string", "required": true},
-    "url": {"type": "string", "required": true},
-    "userdetailId": {"type": "string", "required": true},
-    "userId": {"type": "string", "required": true}
+    "id": {
+      "type": "number",
+      "generated": true
+    },
+    "userId": {
+      "type": "number"
+    },
+    "provider": {
+      "type": "string"
+    }
   },
-  "ownerKey": "userId",
-  "validations": [
-    {"name": "providerRequired", "validator": "presence", "message": "provider is required"},
-    {"name": "urlRequired", "validator": "presence", "message": "url is required"},
-    {"name": "urlFormat", "validator": "format", "type": "url", "message": "url must be valid"}
-  ],
   "relations": {
     "userdetail": {
-      "type": "belongsTo",
-      "model": "userdetail",
-      "foreignKey": "userdetailId"
+      "type": "Userdetail",
+      "key": "userId",
+      "model": "Userdetail",
+      "foreignKey": "userId"
     }
   },
   "acls": [
     {
-      "accessType": "*",
-      "principalType": "ROLE",
-      "principalId": "$everyone",
-      "permission": "DENY"
-    },
-    {
-      "accessType": "READ",
-      "principalType": "ROLE",
-      "principalId": "$authenticated",
-      "permission": "ALLOW"
-    },
-    {
-      "accessType": "WRITE",
-      "principalType": "ROLE",
-      "principalId": "$owner",
-      "permission": "ALLOW"
-    },
-    {
-      "accessType": "EXECUTE",
-      "principalType": "ROLE",
-      "principalId": "$authenticated",
-      "permission": "ALLOW",
-      "property": "create"
-    },
-    {
-      "accessType": "EXECUTE",
-      "principalType": "ROLE",
-      "principalId": "$authenticated",
-      "permission": "ALLOW",
-      "property": "find"
+      "method": "*",
+      "path": "/refs/*",
+      "role": "user",
+      "scope": "@request.accessToken.id"
     }
-  ],
-  "methods": {}
+  ]
 }

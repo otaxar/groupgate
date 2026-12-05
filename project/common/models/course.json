@@ -1,39 +1,30 @@
 {
-  "name": "course",
-  "base": "PersistedModel",
-  "idInjection": true,
-  "options": {
-    "validateUpsert": true
-  },
   "properties": {
-    "name": {
-      "type": "string",
-      "required": true
-    },
-    "term": {
-      "type": "string",
-      "required": true
-    },
-    "year": {
+    "id": {
       "type": "number",
-      "required": true
+      "generated": true
+    },
+    "userId": {
+      "type": "number"
+    },
+    "title": {
+      "type": "string"
     }
   },
-  "validations": [],
   "relations": {
     "userdetail": {
-      "type": "belongsTo",
-      "model": "userdetail",
+      "type": "Userdetail",
+      "key": "userId",
+      "model": "Userdetail",
       "foreignKey": "userId"
     }
   },
   "acls": [
-  {"accessType": "*", "principalType": "ROLE", "principalId": "$everyone", "permission": "DENY"},
-  {"accessType": "READ", "principalType": "ROLE", "principalId": "$authenticated", "permission": "ALLOW"},
-  {"accessType": "WRITE", "principalType": "ROLE", "principalId": "$owner", "permission": "ALLOW"},
-  {"accessType": "EXECUTE", "principalType": "ROLE", "principalId": "$authenticated", "permission": "ALLOW", "property": "create"},
-  {"accessType": "EXECUTE", "principalType": "ROLE", "principalId": "$authenticated", "permission": "ALLOW", "property": "find"}
-  ],
-  "ownerKey": "userId",
-  "methods": {}
+    {
+      "method": "*",
+      "path": "/courses/*",
+      "role": "user",
+      "scope": "@request.accessToken.id"
+    }
+  ]
 }

@@ -1,28 +1,39 @@
 {
   "acls": [
     {
-      "accessType": "*",
-      "principalType": "ROLE",
-      "principalId": "$everyone",
-      "permission": "DENY"
+      "method": "*",
+      "path": "/userdetails/*",
+      "role": "user"
     },
     {
-      "accessType": "READ",
-      "principalType": "ROLE",
-      "principalId": "$authenticated",
-      "permission": "ALLOW"
+      "method": "*",
+      "path": "/courses/*",
+      "role": "user"
     },
     {
-      "accessType": "WRITE",
-      "principalType": "ROLE",
-      "principalId": "$owner",
-      "permission": "ALLOW"
+      "method": "*",
+      "path": "/refs/*",
+      "role": "user"
     },
     {
-      "accessType": "EXECUTE",
-      "principalType": "ROLE",
-      "principalId": "$authenticated",
-      "permission": "ALLOW"
+      "method": "*",
+      "path": "/groups/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/invites/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/members/*",
+      "role": "user"
+    },
+    {
+      "method": "*",
+      "path": "/ratings/*",
+      "role": "user"
     }
   ]
 }
