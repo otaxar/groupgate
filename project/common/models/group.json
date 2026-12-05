@@ -20,7 +20,7 @@
     "course": {
       "type": "string"
     },
-    "owner": {
+    "userId": {
       "type": "string",
       "required": true
     },
@@ -34,7 +34,19 @@
       "type": "string"
     }
   },
-  "validations": [],
+  "ownerKey": "userId",
+  "validations": [
+    {
+      "name": "statusEnum",
+      "validator": "inclusion",
+      "in": [
+        "open",
+        "closed",
+        "archived"
+      ],
+      "message": "status must be open|closed|archived"
+    }
+  ],
   "relations": {
     "userdetails": {
       "type": "hasAndBelongsToMany",
@@ -68,7 +80,7 @@
     {
       "accessType": "WRITE",
       "principalType": "ROLE",
-      "principalId": "$authenticated",
+      "principalId": "$owner",
       "permission": "ALLOW"
     },
     {
@@ -84,6 +96,20 @@
       "principalId": "$authenticated",
       "permission": "ALLOW",
       "property": "find"
+    },
+    {
+      "accessType": "EXECUTE",
+      "principalType": "ROLE",
+      "principalId": "$authenticated",
+      "permission": "ALLOW",
+      "property": "updateOwnGroup"
+    },
+    {
+      "accessType": "EXECUTE",
+      "principalType": "ROLE",
+      "principalId": "$authenticated",
+      "permission": "ALLOW",
+      "property": "listMyGroups"
     }
   ],
   "methods": {}

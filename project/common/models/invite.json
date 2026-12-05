@@ -37,7 +37,18 @@
       "required": true
     }
   },
-  "validations": [],
+  "validations": [
+    {
+      "name": "statusEnum",
+      "validator": "inclusion",
+      "in": [
+        "pending",
+        "accepted",
+        "declined"
+      ],
+      "message": "status must be pending|accepted|declined"
+    }
+  ],
   "relations": {
     "group": {
       "type": "belongsTo",
@@ -53,18 +64,6 @@
       "permission": "DENY"
     },
     {
-      "accessType": "WRITE",
-      "principalType": "ROLE",
-      "principalId": "$authenticated",
-      "permission": "ALLOW"
-    },
-    {
-      "accessType": "READ",
-      "principalType": "ROLE",
-      "principalId": "$owner",
-      "permission": "ALLOW"
-    },
-    {
       "accessType": "EXECUTE",
       "principalType": "ROLE",
       "principalId": "$authenticated",
@@ -76,15 +75,49 @@
       "principalType": "ROLE",
       "principalId": "$authenticated",
       "permission": "ALLOW",
-      "property": "find"
+      "property": "findByFromUdId"
     },
     {
       "accessType": "EXECUTE",
       "principalType": "ROLE",
       "principalId": "$authenticated",
       "permission": "ALLOW",
-      "property": "updateAttributes"
+      "property": "findByToUdId"
     }
   ],
-  "methods": {}
+  "methods": {
+    "findByFromUdId": {
+      "type": "function",
+      "http": {
+        "path": "/from/:userdetailId",
+        "verb": "GET"
+      }
+    },
+    "findByToUdId": {
+      "type": "function",
+      "http": {
+        "path": "/to/:userdetailId",
+        "verb": "GET"
+      }
+    },
+    "updateOwnInvite": {
+      "type": "function",
+      "http": {
+        "path": "/:id/own",
+        "verb": "PATCH"
+      }
+    },
+    "create": {
+      "type": "function",
+      "properties": {
+        "fromUdId": "string",
+        "fromName": "string",
+        "toUdId": "string",
+        "toName": "string",
+        "groupId": "string",
+        "course": "string",
+        "status": "string"
+      }
+    }
+  }
 }

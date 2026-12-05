@@ -2,9 +2,9 @@
   "db": {
     "host": "localhost",
     "port": 27017,
-    "url": "",
+    "url": "mongodb://localhost:27017/alt-lb",
     "database": "alt-lb",
-    "password": "",
+    "password": "your_mongodb_password_here",
     "name": "db",
     "user": "",
     "connector": "mongodb"

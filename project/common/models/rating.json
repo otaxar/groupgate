@@ -6,28 +6,21 @@
     "validateUpsert": true
   },
   "properties": {
-    "skills": {
-      "type": "number",
-      "required": true
-    },
-    "comm": {
-      "type": "number",
-      "required": true
-    },
-    "time": {
-      "type": "number",
-      "required": true
-    },
-    "active": {
-      "type": "number",
-      "required": true
-    },
-    "avg": {
-      "type": "number",
-      "required": true
-    }
+    "skills": {"type": "number", "required": true},
+    "comm": {"type": "number", "required": true},
+    "time": {"type": "number", "required": true},
+    "active": {"type": "number", "required": true},
+    "avg": {"type": "number", "required": true},
+    "userId": {"type": "string", "required": true}
   },
-  "validations": [],
+  "ownerKey": "userId",
+  "validations": [
+    {"name": "skillsRange", "validator": "range", "min": 1, "max": 5, "message": "skills must be 1-5"},
+    {"name": "commRange", "validator": "range", "min": 1, "max": 5, "message": "comm must be 1-5"},
+    {"name": "timeRange", "validator": "range", "min": 1, "max": 5, "message": "time must be 1-5"},
+    {"name": "activeRange", "validator": "range", "min": 1, "max": 5, "message": "active must be 1-5"},
+    {"name": "avgRange", "validator": "range", "min": 1, "max": 5, "message": "avg must be 1-5"}
+  ],
   "relations": {
     "userdetail": {
       "type": "belongsTo",
@@ -45,7 +38,7 @@
     {
       "accessType": "WRITE",
       "principalType": "ROLE",
-      "principalId": "$authenticated",
+      "principalId": "$owner",
       "permission": "ALLOW"
     },
     {

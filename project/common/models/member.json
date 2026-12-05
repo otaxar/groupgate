@@ -6,28 +6,26 @@
     "validateUpsert": true
   },
   "properties": {
-    "userdetailId": {
-      "type": "string",
-      "required": true
-    },
-    "groupId": {
-      "type": "string",
-      "required": true
-    },
-    "username": {
-      "type": "string",
-      "required": true
-    },
-    "role": {
-      "type": "string",
-      "required": true
-    },
-    "rLock": {
-      "type": "boolean",
-      "required": true
-    }
+    "userdetailId": {"type": "string", "required": true},
+    "groupId": {"type": "string", "required": true},
+    "username": {"type": "string", "required": true},
+    "role": {"type": "string", "required": true},
+    "rLock": {"type": "boolean", "required": true},
+    "userId": {"type": "string", "required": true}
   },
-  "validations": [],
+  "ownerKey": "userId",
+  "validations": [
+    {
+      "name": "roleEnum",
+      "validator": "inclusion",
+      "in": [
+        "admin",
+        "member",
+        "viewer"
+      ],
+      "message": "role must be admin|member|viewer"
+    }
+  ],
   "relations": {
     "group": {
       "type": "belongsTo",
@@ -50,13 +48,19 @@
     {
       "accessType": "READ",
       "principalType": "ROLE",
+      "principalId": "$owner",
+      "permission": "ALLOW"
+    },
+    {
+      "accessType": "READ",
+      "principalType": "ROLE",
       "principalId": "$authenticated",
       "permission": "ALLOW"
     },
     {
       "accessType": "WRITE",
       "principalType": "ROLE",
-      "principalId": "$authenticated",
+      "principalId": "$owner",
       "permission": "ALLOW"
     }
   ],

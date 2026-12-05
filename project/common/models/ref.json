@@ -6,27 +6,16 @@
     "validateUpsert": true
   },
   "properties": {
-    "provider": {
-      "type": "string",
-      "required": true
-    },
-    "url": {
-      "type": "string",
-      "required": true
-    },
-    "userdetailId": {
-      "type": "string",
-      "required": true
-    }
+    "provider": {"type": "string", "required": true},
+    "url": {"type": "string", "required": true},
+    "userdetailId": {"type": "string", "required": true},
+    "userId": {"type": "string", "required": true}
   },
+  "ownerKey": "userId",
   "validations": [
-    {
-      "accessType": "WRITE",
-      "principalType": "ROLE",
-      "principalId": "$owner",
-      "permission": "ALLOW",
-      "facetName": "common"
-    }
+    {"name": "providerRequired", "validator": "presence", "message": "provider is required"},
+    {"name": "urlRequired", "validator": "presence", "message": "url is required"},
+    {"name": "urlFormat", "validator": "format", "type": "url", "message": "url must be valid"}
   ],
   "relations": {
     "userdetail": {
