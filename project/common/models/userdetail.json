@@ -59,6 +59,11 @@
       "type": "hasMany",
       "model": "rating",
       "foreignKey": "userdetailId"
+    },
+    "user": {
+      "type": "belongsTo",
+      "model": "User",
+      "foreignKey": "userId"
     }
   },
   "acls": [

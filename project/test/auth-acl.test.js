@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 const request = require('supertest');
 const chai = require('chai');
@@ -57,6 +57,8 @@ describe('Authentication and ACL Tests', function() {
   let userBToken = null;
   let userAId = null;
   let userBId = null;
+  let userAUdId = null;
+  let userBUdId = null;
 
   before('Wait for boot and clear test collections', function(done) {
     waitForBoot(app).then(function() {
@@ -352,6 +354,64 @@ describe('Authentication and ACL Tests', function() {
         .patch('/api/courses/' + courseA.id)
         .set('Authorization', 'Bearer ' + userBToken)
         .send({name: 'Hacked Course'})
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect([401, 403]).to.include(res.status);
+          done();
+        });
+    });
+
+    it('User A can create their userdetail', function(done) {
+      // Create userdetail for User A
+      request(app)
+        .post('/api/userdetails')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({userId: userAId, username: 'User A', email: 'usera@test.com', aboutMe: 'Test about me'})
+        .end(function(err, res) {
+          console.log('Create userdetail A:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect([200, 201]).to.include(res.status);
+          userAUdId = res.body.id;
+          done();
+        });
+    });
+
+    it('User B can create their userdetail', function(done) {
+      // Create userdetail for User B
+      request(app)
+        .post('/api/userdetails')
+        .set('Authorization', 'Bearer ' + userBToken)
+        .send({userId: userBId, username: 'User B', email: 'userb@test.com', aboutMe: 'Test about me'})
+        .end(function(err, res) {
+          console.log('Create userdetail B:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect([200, 201]).to.include(res.status);
+          userBUdId = res.body.id;
+          done();
+        });
+    });
+
+    it('User A can update their own userdetail', function(done) {
+      // Update userdetail for User A
+      request(app)
+        .patch('/api/userdetails/' + userAUdId)
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({aboutMe: 'Updated about me from test'})
+        .end(function(err, res) {
+          console.log('Update userdetail response:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          expect(res.body.aboutMe).to.equal('Updated about me from test');
+          done();
+        });
+    });
+
+    it('User B cannot update User A userdetail', function(done) {
+      // Try to update User A's userdetail as User B
+      request(app)
+        .patch('/api/userdetails/' + userAUdId)
+        .set('Authorization', 'Bearer ' + userBToken)
+        .send({aboutMe: 'Hacked about me'})
         .end(function(err, res) {
           if (err) return done(err);
           expect([401, 403]).to.include(res.status);
