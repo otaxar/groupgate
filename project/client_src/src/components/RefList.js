@@ -1,80 +1,229 @@
 import React, { Component } from 'react';
-import { Card } from "semantic-ui-react";
-import Ref from './Ref';
+import { Card, Grid, Label, Button, Image, Icon, Modal, Popup, Form, Dropdown, TextArea } from 'semantic-ui-react';
 import ModalAddRef from './modals/ModalAddRef';
-import Auth from '../lib/Auth';
-import axios from 'axios';
+import ModalDelete from './modals/ModalDelete';
+import Ref from './Ref';
+import InlineError from './messages/InlineError';
+import axiosInstance from '../lib/axiosInstance';
 
-const API_URL = `http://localhost:3000/api`                                     // TODO: move into dedicated file to handle APi calls
-var config =  {
-  headers: {  'Content-Type' : `application/json`,
-              Authorization: `${ Auth.getToken() }`     }
-}
+const inlineStyle = {
+  modal: {
+    marginTop: '0px !important',
+    marginLeft: 'auto',
+    marginRight: 'auto'
+  }
+};
 
-class RefList extends Component{
-  constructor(props){
-    super(props)
-    this.state ={
-        udId: this.props.udId,
-        refs: []
+class RefList extends Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      refs: [],
+      refName: '',
+      refDescr: '',
+      refUrl: '',
+      open: false,
+      errors: {},
+      nameOK: false,
+    };
+    this.show = this.show.bind(this);
+    this.close = this.close.bind(this);
+    this.reset = this.reset.bind(this);
+    this.validate = this.validate.bind(this);
+    this.onSubmit = this.onSubmit.bind(this);
+  }
+
+  componentDidMount() {
+    if (this.props.udId) {
+      axiosInstance.get('/userdetails/' + this.props.udId + '/refsActive')
+        .then((response) => {
+          this.setState({ refs: response.data });
+        })
+        .catch((error) => console.log('Cannot get refs: ', error.response));
     }
-
-    this.add = this.add.bind(this);
-    this.delete = this.delete.bind(this);
-    this.eachRef = this.eachRef.bind(this);
   }
 
-  componentDidMount(){
-    if(this.props.udId)
-      axios.get(`${API_URL}/userdetails/${this.props.udId}/refsActive`, config ) // -- GET REFS
-        .then( response => this.setState({ refs: response.data }) )
-        .catch( (error) => console.log('Cannot get refs: ', error.response) );  // DEBUG
+  show = dimmer => () => {
+    this.setState({
+      dimmer,
+      open: true,
+      errors: {},
+      refName: '',
+      refDescr: '',
+      refUrl: ''
+    });
+  };
+
+  close = () => {
+    this.reset();
+  };
+
+  reset = () => {
+    this.setState({
+      nameOK: false,
+      open: false,
+      errors: {},
+    });
   }
 
-  add( data ){
-    let payload = {   provider: data.provider, url: data.url,
-                      userdetailId: this.state.udId               }
-    axios.post(`${API_URL}/userdetails/${this.props.udId}/refsActive`, payload, config )
-    .then( response => {} )
-    .catch( (error) => console.log('Cannot create: ', error.response) );
+  validate = () => {
+    const errors = {};
+    if (!this.state.refName) { errors.name = "Can't be blank"; }
+    return errors;
+  };
 
-    this.setState({ refs: [...this.state.refs, data] });
-  }
+  onSubmit = () => {
+    const errors = this.validate();
+    this.setState({ errors });
 
-  delete( id ){
-    axios.delete(`${API_URL}/userdetails/${this.props.udId}/refsActive/${id}`, config )
-      .then( response => console.log("App->deleted: ", response) )                // DEBUG
-      .catch( (error) => console.log('Delete error: ', error.response) );
-    this.setState(
-      prevState => ({ refs: prevState.refs.filter( ref => ref.id !== id ) })
-    )
-  }
+    if (Object.keys(errors).length === 0) {
+      this.setState({ open: false });
+      let payload = {
+        name: this.state.refName,
+        descr: this.state.refDescr ? this.state.refDescr : '',
+        url: this.state.refUrl
+      };
+      axiosInstance.post('/userdetails/' + this.props.udId + '/refsActive', payload)
+        .then((response) => {
+          var newRefs = this.state.refs.concat(response.data);
+          this.setState({ refs: newRefs });
+        })
+        .catch((error) => console.log('Cannot create ref: ', error.response));
+    }
+  };
 
-  eachRef(ref, i) {
-    return (
-      <Ref key={i}
-        index={ref.id}
-        provider={ref.provider}
-        url={ref.url}
-        recordId={ref.id}
-        edit={this.props.edit}
-        delete={this.delete}
-      />
-    )
-  }
+  deleteRef = (id) => {
+    axiosInstance.delete('/userdetails/' + this.props.udId + '/refsActive/' + id)
+      .then(() => {
+        var newRefs = this.state.refs.filter(ref => ref.id !== id);
+        this.setState({ refs: newRefs });
+      })
+      .catch((error) => console.log('Cannot delete ref: ', error.response));
+  };
+
+  editRef = (id, payload) => {
+    axiosInstance.put('/userdetails/' + this.props.udId + '/refsActive/' + id, payload)
+      .then((response) => {
+        var newRefs = this.state.refs.map(ref => ref.id === id ? response.data : ref);
+        this.setState({ refs: newRefs });
+      })
+      .catch((error) => console.log('Cannot update ref: ', error.response));
+  };
 
   render() {
-    const { refs } = this.state
-    return(
+    const { open, dimmer, errors, nameOK } = this.state;
+    const statOptions = [
+      { key: '1', text: 'Open', value: 'Open' },
+      { key: '2', text: 'Closed', value: 'Closed' },
+    ];
+
+    return (
       <div>
-        { this.props.edit ? <ModalAddRef add={this.add} /> : <div></div>
-        }
-        <br/>
-        <Card.Group itemsPerRow='2'>
-          { refs.map(this.eachRef) }
-        </Card.Group>
+        <Popup
+          trigger={
+            <Button id='add' basic color='blue' onClick={this.show('blurring')}> + Add Ref</Button>
+          }
+          content='Add a new reference'
+          size='tiny'
+        />
+        <Modal size='small' dimmer={dimmer} open={open} onClose={this.close} style={inlineStyle.modal} >
+          <Modal.Header>+ Add Ref</Modal.Header>
+          <Modal.Content>
+            <Card.Group itemsPerRow={1}>
+              <Card>
+                <Card.Content>
+                  <Card.Description>
+                    <Form>
+                      <Grid>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Field>
+                              {errors.name && <InlineError text={errors.name} />}
+                              <Form.Input
+                                fluid
+                                placeholder='Reference name (required)'
+                                type='text'
+                                id='refName'
+                                name='refName'
+                                className='login-form-control'
+                                value={this.state.refName}
+                                onChange={(e) => {
+                                  this.setState({ refName: e.target.value });
+                                  if (e.target.value)
+                                    this.setState({ nameOK: true });
+                                  else
+                                    this.setState({ nameOK: false });
+                                }}
+                              />
+                            </Form.Field>
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Input
+                              id='refDescr'
+                              name='refDescr'
+                              control={TextArea}
+                              autoHeight
+                              placeholder='Description'
+                              value={this.state.refDescr}
+                              onChange={(e) => this.setState({ refDescr: e.target.value })}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column>
+                            <Form.Input
+                              id='refUrl'
+                              name='refUrl'
+                              width={16}
+                              placeholder='Reference URL (Paste the HTTP address here) '
+                              value={this.state.refUrl}
+                              onChange={(e) => this.setState({ refUrl: e.target.value })}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                      </Grid>
+                    </Form>
+                  </Card.Description><br />
+                  <Card.Description>
+                  </Card.Description>
+                  <br />
+                </Card.Content>
+              </Card>
+            </Card.Group>
+          </Modal.Content>
+          <Modal.Actions>
+            <Button color='black' onClick={this.close}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!nameOK}
+              positive
+              icon='checkmark'
+              labelPosition='right'
+              content='Save'
+              onClick={this.onSubmit}
+            />
+          </Modal.Actions>
+        </Modal>
+        <div>
+          {this.state.refs.map((ref) => (
+            <Ref
+              key={ref.id}
+              index={ref.id}
+              udId={this.props.udId}
+              name={ref.name}
+              descr={ref.descr}
+              url={ref.url}
+              delete={this.deleteRef}
+              update={this.editRef}
+              buttons={true}
+            />
+          ))}
+        </div>
       </div>
-    )
+    );
   }
 }
 

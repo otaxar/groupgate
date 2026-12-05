@@ -1,89 +1,241 @@
 import React, { Component } from 'react';
-import { Card } from "semantic-ui-react";
-import Course from './Course';
+import { Card, Grid, Label, Button, Image, Icon, Modal, Popup, Form, TextArea } from 'semantic-ui-react';
 import ModalAddCourse from './modals/ModalAddCourse';
-import Auth from '../lib/Auth';
-import axios from 'axios';
+import ModalDelete from './modals/ModalDelete';
+import Course from './Course';
+import InlineError from './messages/InlineError';
+import axiosInstance from '../lib/axiosInstance';
 
+const inlineStyle = {
+  modal: {
+    marginTop: '0px !important',
+    marginLeft: 'auto',
+    marginRight: 'auto'
+  }
+};
 
-const API_URL = `http://localhost:3000/api`
-var config =  {
-  headers: {  'Content-Type' : `application/json`,
-              Authorization: `${ Auth.getToken() }`     }
-}
+class CourseList extends Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      courses: [],
+      courseName: '',
+      courseDescr: '',
+      courseUrl: '',
+      courseGit: '',
+      open: false,
+      errors: {},
+      nameOK: false,
+    };
+    this.show = this.show.bind(this);
+    this.close = this.close.bind(this);
+    this.reset = this.reset.bind(this);
+    this.validate = this.validate.bind(this);
+    this.onSubmit = this.onSubmit.bind(this);
+  }
 
-class CourseList extends Component{
-  constructor(props){
-    super(props)
-    this.state ={
-      udId: this.props.udId,
-      courses: []
+  componentDidMount() {
+    if (this.props.udId) {
+      axiosInstance.get('/userdetails/' + this.props.udId + '/coursesTaken')
+        .then((response) => {
+          this.setState({ courses: response.data });
+        })
+        .catch((error) => console.log('Cannot get courses: ', error.response));
     }
-    this.add = this.add.bind(this);
-    this.delete = this.delete.bind(this);
-    this.eachCourse = this.eachCourse.bind(this);
   }
 
-  componentDidMount(){
-    if(this.props.udId)
-      axios.get(`${API_URL}/userdetails/${this.props.udId}/coursesTaken`, config ) // -- GET COURSES
-        .then( response => this.setState({ courses: response.data }) )
-        .catch( (error) => console.log('Cannot get courses: ', error.response) );  // DEBUG
+  show = dimmer => () => {
+    this.setState({
+      dimmer,
+      open: true,
+      errors: {},
+      courseName: '',
+      courseDescr: '',
+      courseUrl: '',
+      courseGit: ''
+    });
+  };
+
+  close = () => {
+    this.reset();
+  };
+
+  reset = () => {
+    this.setState({
+      nameOK: false,
+      open: false,
+      errors: {},
+    });
   }
 
-  add( data) {
-    let payload = { name: data.name, term: data.term, year: data.year,
-                userdetailId: this.state.udId }
+  validate = () => {
+    const errors = {};
+    if (!this.state.courseName) { errors.name = "Can't be blank"; }
+    return errors;
+  };
 
-    axios.post(`${API_URL}/userdetails/${this.props.udId}/coursesTaken`, payload, config )
-    .then( response => {} )
-    .catch( (error) => console.log('Cannot create: ', error.response) );
+  onSubmit = () => {
+    const errors = this.validate();
+    this.setState({ errors });
 
-    this.setState({ courses: [...this.state.courses, data] });
-  }
+    if (Object.keys(errors).length === 0) {
+      this.setState({ open: false });
+      let payload = {
+        name: this.state.courseName,
+        descr: this.state.courseDescr ? this.state.courseDescr : '',
+        url: this.state.courseUrl,
+        git: this.state.courseGit
+      };
+      axiosInstance.post('/userdetails/' + this.props.udId + '/coursesTaken', payload)
+        .then((response) => {
+          var newCourses = this.state.courses.concat(response.data);
+          this.setState({ courses: newCourses });
+        })
+        .catch((error) => console.log('Cannot create course: ', error.response));
+    }
+  };
 
-  delete( id ) {
-      //this.props.delete( 'courses', id )
-      axios.delete(`${API_URL}/userdetails/${this.props.udId}/coursesTaken/${id}`, config )
-        .then( response => console.log("App->deleted: ", response) )                // DEBUG
-        .catch( (error) => console.log('Delete error: ', error.response) );
-      this.setState(
-        prevState => ({ courses: prevState.courses.filter( course => course.id !== id ) })
-      )
-  }
+  deleteCourse = (id) => {
+    axiosInstance.delete('/userdetails/' + this.props.udId + '/coursesTaken/' + id)
+      .then(() => {
+        var newCourses = this.state.courses.filter(course => course.id !== id);
+        this.setState({ courses: newCourses });
+      })
+      .catch((error) => console.log('Cannot delete course: ', error.response));
+  };
 
-  eachCourse(course, i) {
-    // console.log('CL->each, i: ', i, ' course: ', course )                     //DEBUG
-    return (
-      <Course key={i}
-        index={course.id}
-        name={course.name}
-        term={course.term}
-        year={course.year}
-        recordId={course.id}
-        edit={this.props.edit}
-        delete={this.delete}                                                    // recId in courses table
-      />
-    )
-  }
+  editCourse = (id, payload) => {
+    axiosInstance.put('/userdetails/' + this.props.udId + '/coursesTaken/' + id, payload)
+      .then((response) => {
+        var newCourses = this.state.courses.map(course => course.id === id ? response.data : course);
+        this.setState({ courses: newCourses });
+      })
+      .catch((error) => console.log('Cannot update course: ', error.response));
+  };
 
-  // TODO: sort list of courses by term/year in DESC order
   render() {
-    const { courses } = this.state
-    return(
+    const { open, dimmer, errors, nameOK } = this.state;
+
+    return (
       <div>
-        {this.props.edit ? <ModalAddCourse courses={this.state.courses} add={this.add} />
-                         : <div></div>
-
-      }
-
-        <br/>
-
-        <Card.Group itemsPerRow='4'>
-          { courses.map(this.eachCourse) }
-        </Card.Group>
+        <Popup
+          trigger={
+            <Button id='add' basic color='blue' onClick={this.show('blurring')}> + Add Course</Button>
+          }
+          content='Add a new course'
+          size='tiny'
+        />
+        <Modal size='small' dimmer={dimmer} open={open} onClose={this.close} style={inlineStyle.modal} >
+          <Modal.Header>+ Add Course</Modal.Header>
+          <Modal.Content>
+            <Card.Group itemsPerRow={1}>
+              <Card>
+                <Card.Content>
+                  <Card.Description>
+                    <Form>
+                      <Grid>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Field>
+                              {errors.name && <InlineError text={errors.name} />}
+                              <Form.Input
+                                fluid
+                                placeholder='Course name (required)'
+                                type='text'
+                                id='courseName'
+                                name='courseName'
+                                className='login-form-control'
+                                value={this.state.courseName}
+                                onChange={(e) => {
+                                  this.setState({ courseName: e.target.value });
+                                  if (e.target.value)
+                                    this.setState({ nameOK: true });
+                                  else
+                                    this.setState({ nameOK: false });
+                                }}
+                              />
+                            </Form.Field>
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Input
+                              id='courseDescr'
+                              name='courseDescr'
+                              control={TextArea}
+                              autoHeight
+                              placeholder='Description'
+                              value={this.state.courseDescr}
+                              onChange={(e) => this.setState({ courseDescr: e.target.value })}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column>
+                            <Form.Input
+                              id='courseUrl'
+                              name='courseUrl'
+                              width={16}
+                              placeholder='Project website (Paste the HTTP address here) '
+                              value={this.state.courseUrl}
+                              onChange={(e) => this.setState({ courseUrl: e.target.value })}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Input
+                              id='courseGit'
+                              name='courseGit'
+                              placeholder='Git repository (Paste the HTTP address here) '
+                              value={this.state.courseGit}
+                              width={16}
+                              onChange={(e) => this.setState({ courseGit: e.target.value })}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                      </Grid>
+                    </Form>
+                  </Card.Description><br />
+                  <Card.Description>
+                  </Card.Description>
+                  <br />
+                </Card.Content>
+              </Card>
+            </Card.Group>
+          </Modal.Content>
+          <Modal.Actions>
+            <Button color='black' onClick={this.close}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!nameOK}
+              positive
+              icon='checkmark'
+              labelPosition='right'
+              content='Save'
+              onClick={this.onSubmit}
+            />
+          </Modal.Actions>
+        </Modal>
+        <div>
+          {this.state.courses.map((course) => (
+            <Course
+              key={course.id}
+              index={course.id}
+              udId={this.props.udId}
+              name={course.name}
+              descr={course.descr}
+              url={course.url}
+              git={course.git}
+              delete={this.deleteCourse}
+              update={this.editCourse}
+              buttons={true}
+            />
+          ))}
+        </div>
       </div>
-    )
+    );
   }
 }
 

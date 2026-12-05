@@ -1,252 +1,148 @@
-import React, { Component } from 'react';
+import React from 'react';
+import { Button, Form, Grid, Header, Message, Segment } from 'semantic-ui-react';
 import { Link } from 'react-router-dom';
-import { Button, Form, Grid, Header, Message, Segment  } from "semantic-ui-react";
-import Validator from "validator";
-import InlineError from "../components/messages/InlineError";
-//import { User } from '../lib/requests';     // enable for Rails API
-import axios from 'axios';               // enable for Loopback API
+import Validator from 'validator';
+import InlineError from './messages/InlineError';
+import axiosInstance from '../lib/axiosInstance';
 import Auth from '../lib/Auth';
 
-class SignUpForm extends Component {
+class SignUpForm extends React.Component {
   constructor(props) {
-    super(props)
+    super(props);
     this.state = {
-      data: {
-        email: "",
-        username: "",
-        password: "",
-        retypePassword: "",
-      },
+      data: { email: '', username: '', password: '', confirmPassword: '' },
       loading: false,
       errors: {},
-      emailAreadyUsedHidden: true,
-      signUpSuccess: false
-    }
-    this.validate = this.validate.bind(this)
-    this.onChange = this.onChange.bind(this)
-    this.onSubmit = this.onSubmit.bind(this)
+      errMsgHidden: true,
+      errMsg: ''
+    };
+    this.onChange = this.onChange.bind(this);
+    this.onSubmit = this.onSubmit.bind(this);
+    this.validate = this.validate.bind(this);
   }
 
-  componentDidMount() {
-    // check if user is logged in on refresh
-    this.toggleAuthenticateStatus()
+  onChange(e) {
+    var name = e.target.name;
+    var value = e.target.value;
+    var data = this.state.data;
+    data[name] = value;
+    this.setState({ data: data });
   }
 
-  toggleAuthenticateStatus() {
-    // check authenticated status and toggle state based on that
-    this.setState({ authenticated: Auth.isUserAuthenticated() })
-  }
-
-  validate = data => {
-    const errors = {};
-    if (!Validator.isEmail(data.email)) errors.email = "Invalid email";
-    if (!data.username) errors.username = "Can't be blank";
-    if (!data.password) errors.password = "Can't be blank";
-    if ( data.password.length < 3 ) errors.password = "Password must be at least 3 characters";
-    if (!data.retypePassword) errors.retypePassword = "Can't be blank";
-    if ( data.password !== data.retypePassword) errors.retypePassword = "Passwords do not match";
-    return errors;
-  };
-
-  onChange = e =>
-  this.setState({
-    data: { ...this.state.data, [e.target.name]: e.target.value }
-  });
-
-  onSubmit = () => {
-    const errors = this.validate(this.state.data);
-    this.setState({ errors });
+  onSubmit(event) {
+    event.preventDefault();
+    var errors = this.validate(this.state.data);
+    this.setState({ errors: errors });
 
     if (Object.keys(errors).length === 0) {
-      this.setState({ loading: true });
-
-// OPTION 1: API CALL to LOOPBACK / NODE.JS
-//-----------------------------------------------------------------------------
-      var header = { 'Content-Type': 'application/json'}
-
-      // ---> CREATE USER
-      axios.post( 'http://localhost:3000/api/Users',                            // TODO: Move the call to dedicated file
-                  { email: this.state.data.email,
-                    password: this.state.data.password,
-                    username: this.state.data.username }, header
-      ).then( (response) => {
-
-        // --> AUTO-LOGIN
-        axios.post( 'http://localhost:3000/api/Users/login',                     // TODO: Move the call to dedicated file
-                    { "email": this.state.data.email,
-                      "password": this.state.data.password
-                    }
-        ).then( response => {
-            if( response.status === 200 ) {
-              var config =  { headers: {  'Content-Type' : `application/json`,
-                                          'Authorization': response.data.id } }
-              axios.post( 'http://localhost:3000/api/userdetails',              // ---> SET BASIC USER INFO in userdetails
-                                   { userId: response.data.userId,
-                                     email: this.state.data.email,
-                                     username: this.state.data.username,
-                                     totalRating: 0.0,
-                                     numOfVotes: 0.0 }, config                )
-                       .then(  (response) => { /*console.log('SignUp->userdetails created: ', response) */ } )    // DEBUG
-                       .catch( (error)    => { console.log('Create userdetails err: ', error.response) } );  // DEBUG
-              //this.props.afterSignUp();
-            }
-          }
-        ).catch( (error)=> {
-             if (error.response && error.response.status === 401) {
-               this.setState({loading: false } /*invalidCredsHidden: false} */ )
-               console.log("login failed")
-             }
-          }
-        );
-
-        console.log('SignUp->create user response', response)                           // DEBUG
-        // this.setState({loading:false  })
-        this.props.afterSignUp()                                                // CALLBACK to push to login page
+      this.setState({ loading: true, errMsgHidden: true });
+      var self = this;
+      axiosInstance.post('/Users', {
+        email: self.state.data.email,
+        password: self.state.data.password
       })
-      .catch( (error) => {
-        console.log('Create user error: ', error.response)                      // DEBUG
-        if ( error.response && error.response.status === 422 ){
-          this.setState({loading: false, emailAreadyUsedHidden: false})
-          setTimeout( function() { this.setState({ emailAreadyUsedHidden: true }); }.bind(this), 10000);
-          console.log("This email is already used ")                            // DEBUG
-        }
-      });
-
-
-
-// OPTION 2: API CALL to Rails
-//-----------------------------------------------------------------------------
-/*
-      User
-        .create({
-          first_name: "not_used",
-          last_name: "not_used",
-          display_name: this.state.data.username,
-          email: this.state.data.email,
-          is_admin: false,
-          about: '',
-          password: this.state.data.password,
-        })
-        .then( data => {
-          if (!data.errors) {
-            this.setState({ loading: false })
-            this.props.afterSignUp()
-          } else {
-            console.log('Create user error: ', data.errors)                     // DEBUG
-
-            if ( data.errors[0].field === 'email' && data.errors[0].message === 'has already been taken' ) {
-              this.setState({ loading: false, errMsgHidden: false, errMsg: 'This e-mail is already taken' })
-              setTimeout( function() { this.setState({ errMsgHidden: true }); }.bind(this), 10000);
-              // console.log("This email is already used ")                     // DEBUG
-            }
-
-            // TODO: Add error handling for duplicate username
+        .then(function(response) {
+          if (response.status === 200 || response.status === 201) {
+            return axiosInstance.post('/Users/login', {
+              email: self.state.data.email,
+              password: self.state.data.password
+            });
           }
-        }) // End of User
-*/
-//-----------------------------------------------------------------------------
+        })
+        .then(function(response) {
+          if (response && response.status === 200) {
+            Auth.authenticateUser(response.data);
+            return axiosInstance.post('/userdetails', {
+              userId: Auth.getUserId(),
+              username: self.state.data.username,
+              email: self.state.data.email
+            });
+          }
+        })
+        .then(function() {
+          self.props.onSignIn();
+        })
+        .catch(function(error) {
+          self.setState({ loading: false });
+          if (error.response && error.response.data && error.response.data.error) {
+            var msg = error.response.data.error.message || 'Registration failed';
+            self.setState({ errMsgHidden: false, errMsg: msg });
+          } else {
+            self.setState({ errMsgHidden: false, errMsg: 'Registration failed. Please try again.' });
+          }
+          setTimeout(function() {
+            self.setState({ errMsgHidden: true });
+          }, 10000);
+        });
+    }
+  }
 
-      } // end of if (Object)
-  };  // end of onSubmit
+  validate(data) {
+    var errors = {};
+    if (!Validator.isEmail(data.email)) errors.email = 'Invalid email';
+    if (!data.username) errors.username = "Can't be blank";
+    if (!data.password) errors.password = "Can't be blank";
+    if (data.password !== data.confirmPassword) errors.confirmPassword = 'Passwords do not match';
+    return errors;
+  }
 
-  render () {
-    const { data, errors, loading, emailAreadyUsedHidden  } = this.state;
-    return (
-        <div className='login-form'>
-            <style>{`
-              body > div,
-              body > div > div,
-              body > div > div > div.login-form {
-                height: 100%;
-              }
-            `}</style>
-            <Grid
-              textAlign='center'
-              style={{ height: '100%' }}
-              verticalAlign='middle'
-            >
-              <Grid.Column style={{ maxWidth: 350 }}>
-                <Header as='h2' color='teal' textAlign='center'>
-                  {' '}Sign up for your account
-                </Header>
+  render() {
+    var data = this.state.data;
+    var errors = this.state.errors;
+    var loading = this.state.loading;
+    var errMsgHidden = this.state.errMsgHidden;
+    var errMsg = this.state.errMsg;
 
-                <Form className="ui form center" onSubmit={ this.onSubmit } loading={ loading }>
-                  <Segment stacked>
-                  {<Message negative hidden={ emailAreadyUsedHidden }>
-                    <Message.Header>This e-mail is already used.</Message.Header>
-                  </Message>}
-                  {/*Email Input*/}
-                  <Form.Field error={!!errors.email}>
-                    <Form.Input
-                      type="email"
-                      id="loginEmail"
-                      name="email"
-                      className="login-form-control"
-                      fluid
-                      icon='mail'
-                      iconPosition='left'
-                      placeholder="E-mail address"
-                      value={data.email}
-                      onChange={this.onChange}
-                    />
-                    {errors.email && <InlineError text={errors.email} />}
-                  </Form.Field>
-                  {/*Display Name Input*/}
-                  <Form.Field error={!!errors.username}>
-                    <Form.Input
-                      type="text"
-                      id="username"
-                      name="username"
-                      className="login-form-control"
-                      icon='user'
-                      iconPosition='left'
-                      placeholder="Username"
-                      value={data.username}
-                      onChange={this.onChange}
-                    />
-                    {errors.username && <InlineError text={errors.username} />}
-                  </Form.Field>
-                  {/*Password Input*/}
-                  <Form.Field error={!!errors.password}>
+    var styleContent = '\n  body > div,\n  body > div > div,\n  body > div > div > div.signup-form {\n    height: 100%;\n  }\n';
 
-                    <Form.Input
-                      type="password"
-                      id="password"
-                      name="password"
-                      className="login-form-control"
-                      icon='lock'
-                      iconPosition='left'
-                      placeholder="Password"
-                      value={data.password}
-                      onChange={this.onChange}
-                    />
-                    {errors.password && <InlineError text={errors.password} />}
-                  </Form.Field>
-                  {/*Validate Password Input*/}
-                  <Form.Field error={!!errors.retypePassword}>
-                    <Form.Input
-                      type="password"
-                      id="retypePassword"
-                      name="retypePassword"
-                      className="login-form-control"
-                      icon='lock'
-                      iconPosition='left'
-                      placeholder="Re-type Password"
-                      value={data.retypePassword}
-                      onChange={this.onChange}
-                    />
-                    {errors.retypePassword && <InlineError text={errors.retypePassword} />}
-                  </Form.Field>
-                  <Button color='teal' fluid size='large'>Create Account</Button>
-                </Segment>
-                </Form>
-                <Message>
-                  Already have an account? <Link to='/sign_in'>Sign In</Link>
-                </Message>
-              </Grid.Column>
-            </Grid>
-          </div>
-    )
+    return React.createElement('div', { className: 'signup-form' },
+      React.createElement('style', null, styleContent),
+      React.createElement(Grid, { textAlign: 'center', style: { height: '100%' }, verticalAlign: 'middle' },
+        React.createElement(Grid.Column, { style: { maxWidth: 350 } },
+          React.createElement(Header, { as: 'h2', color: 'teal', textAlign: 'center' }, ' Create your account'),
+          React.createElement(Form, { className: 'ui form center', onSubmit: this.onSubmit, loading: loading },
+            React.createElement(Segment, { stacked: true },
+              React.createElement(Message, { className: 'center', compact: true, negative: true, hidden: errMsgHidden },
+                React.createElement(Message.Header, null, errMsg)
+              ),
+              React.createElement(Form.Field, { error: !!errors.email },
+                React.createElement(Form.Input, {
+                  type: 'email', id: 'signupEmail', name: 'email', className: 'login-form-control', fluid: true,
+                  icon: 'mail', iconPosition: 'left', placeholder: 'E-mail address', value: data.email, onChange: this.onChange
+                }),
+                errors.email && React.createElement(InlineError, { text: errors.email })
+              ),
+              React.createElement(Form.Field, { error: !!errors.username },
+                React.createElement(Form.Input, {
+                  type: 'text', id: 'signupUsername', name: 'username', className: 'login-form-control', fluid: true,
+                  icon: 'user', iconPosition: 'left', placeholder: 'Username', value: data.username, onChange: this.onChange
+                }),
+                errors.username && React.createElement(InlineError, { text: errors.username })
+              ),
+              React.createElement(Form.Field, { error: !!errors.password },
+                React.createElement(Form.Input, {
+                  type: 'password', id: 'signupPassword', name: 'password', className: 'login-form-control',
+                  icon: 'lock', iconPosition: 'left', placeholder: 'Password', value: data.password, onChange: this.onChange
+                }),
+                errors.password && React.createElement(InlineError, { text: errors.password })
+              ),
+              React.createElement(Form.Field, { error: !!errors.confirmPassword },
+                React.createElement(Form.Input, {
+                  type: 'password', id: 'signupConfirmPassword', name: 'confirmPassword', className: 'login-form-control',
+                  icon: 'lock', iconPosition: 'left', placeholder: 'Confirm Password', value: data.confirmPassword, onChange: this.onChange
+                }),
+                errors.confirmPassword && React.createElement(InlineError, { text: errors.confirmPassword })
+              ),
+              React.createElement(Button, { color: 'teal', fluid: true, size: 'large' }, 'Sign Up')
+            )
+          ),
+          React.createElement(Message, null,
+            'Already have an account? ',
+            React.createElement(Link, { to: '/sign_up' }, 'Sign Up')
+          )
+        )
+      )
+    );
   }
 }
 

@@ -1,157 +1,312 @@
 import React, { Component } from 'react';
-import { Card } from "semantic-ui-react";
-import Group from './Group';
+import { Card, Grid, Label, Button, Image, Icon, Modal, Popup, Form, Dropdown, TextArea } from 'semantic-ui-react';
 import ModalAddGroup from './modals/ModalAddGroup';
-import Auth from '../lib/Auth';
-import axios from 'axios';
+import ModalDelete from './modals/ModalDelete';
+import Group from './Group';
+import InlineError from './messages/InlineError';
+import axiosInstance from '../lib/axiosInstance';
 
-const API_URL = `http://localhost:3000/api`
-var config =  {
-  headers: {  'Content-Type' : `application/json`,
-              Authorization: `${ Auth.getToken() }`     }
-}
+const inlineStyle = {
+  modal: {
+    marginTop: '0px !important',
+    marginLeft: 'auto',
+    marginRight: 'auto'
+  }
+};
 
-class GroupList extends Component{
-  constructor(props){
-    super(props)
-    this.state ={
-      udId: this.props.udId,
-      groups: [],                                                               // Groups owned
-      memberships: [],                                                          // list of membership refs
-      mGroups: [],                                                              // Groups where being a member
+class GroupList extends Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      groups: [],
+      memberships: [],
+      groupName: '',
+      groupStatus: '',
+      groupCourse: '',
+      groupDescr: '',
+      groupUrl: '',
+      groupGit: '',
+      open: false,
+      errors: {},
       nameOK: false,
-    }
-    this.add = this.add.bind(this);
-    this.update = this.update.bind(this);
-    this.delete = this.delete.bind(this);
-    this.valName = this.valName.bind(this);
-    this.lockRating = this.lockRating.bind(this);
-    this.eachGroup = this.eachGroup.bind(this);
+      statusOK: false,
+      courseOptions: [],
+    };
+    this.show = this.show.bind(this);
+    this.close = this.close.bind(this);
+    this.reset = this.reset.bind(this);
+    this.validate = this.validate.bind(this);
+    this.onSubmit = this.onSubmit.bind(this);
   }
 
   componentDidMount() {
-    if( this.state.udId && this.props.admin )                                   // GET MY GROUPS (ADMIN)
-      axios.get(`${API_URL}/userdetails/${this.props.udId}/groups`, config )     // TODO: move to dedicated API calls file
-        .then( response => this.setState({ groups: response.data }) )
-        .catch( (error) => console.log('Get error: ', error.response) );
-
-    if( this.state.udId && !this.props.admin ){                                 // GET MY GROUPS (MEMBER ONLY)
-      axios.get(`${API_URL}/userdetails/${this.props.udId}/members`, config )   // Get my memberships to groups (helper)
-        .then( response => this.setState({ memberships: response.data })  )
-        .then( response => {
-
-          for (let i = 0; i < this.state.memberships.length; i++){              // get group infos
-            axios.get(`${API_URL}/groups/${this.state.memberships[i].groupId}`, config )
-              .then( response => this.setState({ mGroups: [...this.state.mGroups, response.data] }) )
-              .catch( (error) => console.log('Get error: ', error.response) );
-          }
+    if (this.props.udId) {
+      var tmp = [];
+      axiosInstance.get('/userdetails/' + this.props.udId + '/coursesTaken')
+        .then((response) => {
+          response.data.map((course) => {
+            tmp.push({ key: course.name, text: course.name, value: course.name });
+          });
+          this.setState({ courseOptions: tmp });
         })
-        .catch( (error) => console.log('Get error: ', error.response) );
+        .catch((error) => console.log('Cannot get courses: ', error.response));
+
+      axiosInstance.get('/userdetails/' + this.props.udId + '/groups')
+        .then((response) => {
+          this.setState({ groups: response.data });
+        })
+        .catch((error) => console.log('Cannot get group: ', error.response));
+
+      axiosInstance.get('/userdetails/' + this.props.udId + '/members')
+        .then((response) => {
+          this.setState({ memberships: response.data });
+        })
+        .catch((error) => console.log('Cannot get memberships: ', error.response));
     }
   }
 
-  // --- ADD GROUP ---
-  add( payload ) {
-    console.log("Add group->payload: ", payload)         // DEBUG
-    axios.post(`${API_URL}/userdetails/${this.props.udId}/groups`, payload, config )
-      .then( response => { /*console.log("Group created: ", response.data ) */
-      } )
-      .catch( (error) => console.log('Cannot create: ', error.response) );
+  show = dimmer => () => {
+    this.setState({
+      dimmer,
+      open: true,
+      errors: {},
+      groupName: '',
+      groupStatus: '',
+      groupCourse: '',
+      groupDescr: '',
+      groupUrl: '',
+      groupGit: ''
+    });
+  };
 
+  close = () => {
+    this.reset();
+  };
 
-    this.setState({ groups: [...this.state.groups, payload] });
+  reset = () => {
+    this.setState({
+      courseOptions: [],
+      nameOK: false,
+      statusOK: false,
+      open: false,
+      errors: {},
+    });
   }
 
-  update( payload, id ){
-    console.log("Update group->payload: ", payload, ' index: ', id )           // DEBUG
+  validate = () => {
+    const errors = {};
+    if (!this.state.groupName) { errors.name = "Can't be blank"; }
+    if (!this.state.groupStatus) { errors.status = 'Status must be selected'; }
+    return errors;
+  };
 
-    axios.put(`${API_URL}/userdetails/${this.props.udId}/groups/${id}`, payload, config )
-      .then( response => {} )
-      .catch( (error) => console.log('Cannot create: ', error.response) );
+  onSubmit = () => {
+    const errors = this.validate();
+    this.setState({ errors });
 
-    this.setState(prevState => ({
-    	groups: prevState.groups.map( group => (group.id !== id) ? group : {...group, name: payload.name,
-                   course: payload.course, status: payload.status, descr: payload.descr, url: payload.url, git: payload.git } )
-    	}))
-  }
-
-  delete( id ) {
-      // console.log('Delete group: ', id)
-      axios.delete(`${API_URL}/userdetails/${this.props.udId}/groups/${id}`, config )
-        .then( response => console.log("Deleted: ", response) )                // DEBUG
-        .catch( (error) => console.log('Delete error: ', error.response) );
-      this.setState(
-        prevState => ({ groups: prevState.groups.filter( group => group.id !== id ) })
-      )
-  }
-
-  valName( data ){
-    if (data.name){
-      console.log("GL->data.name: ", data.name)
-      this.setState({ nameOK: true })
+    if (Object.keys(errors).length === 0) {
+      this.setState({ open: false });
+      let payload = {
+        name: this.state.groupName,
+        status: this.state.groupStatus,
+        course: this.state.groupCourse,
+        descr: this.state.groupDescr ? this.state.groupDescr : '',
+        url: this.state.groupUrl,
+        git: this.state.groupGit,
+        rLock: false
+      };
+      axiosInstance.post('/userdetails/' + this.props.udId + '/groups', payload)
+        .then((response) => {
+          var newGroups = this.state.groups.concat(response.data);
+          this.setState({ groups: newGroups });
+        })
+        .catch((error) => console.log('Cannot create group: ', error.response));
     }
-    else{ this.setState({ nameOK: false }) }
-  }
+  };
 
-  lockRating( id ){
-    let payload = { rLock: true }
-    axios.patch(`${API_URL}/groups/${id}`, payload, config )
-      .then( response => {} )
-      .catch( (error) => console.log('Cannot update my admin group rLock : ', error.response) );
-    this.setState(prevState => ({
-      groups: prevState.groups.map( group => (group.id !== id) ? group : {...group, rLock: true } )
-      }))
-  }
+  deleteGroup = (id) => {
+    axiosInstance.delete('/userdetails/' + this.props.udId + '/groups/' + id)
+      .then(() => {
+        var newGroups = this.state.groups.filter(group => group.id !== id);
+        this.setState({ groups: newGroups });
+      })
+      .catch((error) => console.log('Cannot delete group: ', error.response));
+  };
 
+  editGroup = (id, payload) => {
+    axiosInstance.put('/userdetails/' + this.props.udId + '/groups/' + id, payload)
+      .then((response) => {
+        var newGroups = this.state.groups.map(group => group.id === id ? response.data : group);
+        this.setState({ groups: newGroups });
+      })
+      .catch((error) => console.log('Cannot update group: ', error.response));
+  };
 
-  eachGroup(group, i) {
-    //console.log('GL->each, i: ', i, ' group: ', group )                         //DEBUG
-    return (
-      <Group key={i}
-        index={group.id}                                                        // index = group record id
-        name={group.name}
-        status={group.status}
-        descr={group.descr}
-        course={group.course}
-        owner={group.owner}
-        admin={this.props.admin}                                                // differentiates between admin and member groups
-        rLock={group.rLock}
-        url={group.url}
-        git={group.git}
-        udId={this.props.udId}
-        buttons={ this.props.buttons }                                          // enables/disabled edit/delete buttons
-        rButtons={this.props.rButtons}                                          // enables/disables rating section
-        update={this.update}
-        delete={this.delete}
-        lockRating={this.lockRating}
-      />
-    )
-  }
+  lockGroup = (id) => {
+    axiosInstance.patch('/groups/' + id, { rLock: true })
+      .catch((error) => console.log('Cannot lock group: ', error.response));
+  };
 
   render() {
-    const { groups, mGroups } = this.state
+    const { open, dimmer, errors, courseOptions, nameOK, statusOK } = this.state;
+    const statOptions = [
+      { key: '1', text: 'Open', value: 'Open' },
+      { key: '2', text: 'Closed', value: 'Closed' },
+    ];
 
-    //console.log("GL render, mGroups:", this.state.mGroups)                    //DEBUG
-
-    return(
+    return (
       <div>
-        {this.props.addButton ? <ModalAddGroup udId={this.props.udId}
-                                          currName={this.props.currName}
-                                          valName={this.valName}
-                                          editMode={false}
-                                          add={this.add} />
-                          : <div></div>
-        } <br/>
-
-        {this.props.admin ? <Card.Group itemsPerRow='3'>
-                              { groups.map(this.eachGroup) }
-                            </Card.Group>
-                          : <Card.Group itemsPerRow='3'>
-                              { mGroups.map(this.eachGroup) }
-                            </Card.Group>
-        }
+        <Popup
+          trigger={
+            <Button id='add' basic color='blue' onClick={this.show('blurring')}> + Add Group</Button>
+          }
+          content='Add a new group'
+          size='tiny'
+        />
+        <Modal size='small' dimmer={dimmer} open={open} onClose={this.close} style={inlineStyle.modal} >
+          <Modal.Header>+ Add Group</Modal.Header>
+          <Modal.Content>
+            <Card.Group itemsPerRow={1}>
+              <Card>
+                <Card.Content>
+                  <Card.Description>
+                    <Form>
+                      <Grid>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Field>
+                              {errors.name && <InlineError text={errors.name} />}
+                              <Form.Input
+                                fluid
+                                placeholder='Group name (required)'
+                                type='text'
+                                id='groupName'
+                                name='groupName'
+                                className='login-form-control'
+                                value={this.state.groupName}
+                                onChange={(e) => {
+                                  this.setState({ groupName: e.target.value });
+                                  if (e.target.value)
+                                    this.setState({ nameOK: true });
+                                  else
+                                    this.setState({ nameOK: false });
+                                }}
+                              />
+                            </Form.Field>
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column width={7}>
+                            <Dropdown
+                              selection
+                              options={statOptions}
+                              placeholder='Select Status (required)'
+                              value={this.state.groupStatus}
+                              onChange={(e, { value }) => {
+                                this.setState({ groupStatus: value, statusOK: true });
+                              }}
+                            />
+                            {errors.status && <InlineError text={errors.status} />}
+                          </Grid.Column>
+                          <Grid.Column width={1} />
+                          <Grid.Column width={7}>
+                            <Dropdown
+                              selection
+                              options={courseOptions}
+                              placeholder='Select Course'
+                              value={this.state.groupCourse}
+                              onChange={(e, { value }) => {
+                                this.setState({ groupCourse: value });
+                              }}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Input
+                              id='groupDescr'
+                              name='groupDescr'
+                              control={TextArea}
+                              autoHeight
+                              placeholder='Description'
+                              value={this.state.groupDescr}
+                              onChange={(e) => this.setState({ groupDescr: e.target.value })}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column>
+                            <Form.Input
+                              id='groupUrl'
+                              name='groupUrl'
+                              width={16}
+                              placeholder='Project website (Paste the HTTP address here) '
+                              value={this.state.groupUrl}
+                              onChange={(e) => this.setState({ groupUrl: e.target.value })}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Input
+                              id='groupGit'
+                              name='groupGit'
+                              placeholder='Git repository (Paste the HTTP address here) '
+                              value={this.state.groupGit}
+                              width={16}
+                              onChange={(e) => this.setState({ groupGit: e.target.value })}
+                            />
+                          </Grid.Column>
+                        </Grid.Row>
+                      </Grid>
+                    </Form>
+                  </Card.Description><br />
+                  <Card.Description>
+                  </Card.Description>
+                  <br />
+                </Card.Content>
+              </Card>
+            </Card.Group>
+          </Modal.Content>
+          <Modal.Actions>
+            <Button color='black' onClick={this.close}>
+              Cancel
+            </Button>
+            <Button
+              disabled={!(nameOK && statusOK)}
+              positive
+              icon='checkmark'
+              labelPosition='right'
+              content='Save'
+              onClick={this.onSubmit}
+            />
+          </Modal.Actions>
+        </Modal>
+        <div>
+          {this.state.groups.map((group) => (
+            <Group
+              key={group.id}
+              index={group.id}
+              udId={this.props.udId}
+              name={group.name}
+              status={group.status}
+              descr={group.descr}
+              course={group.course}
+              url={group.url}
+              git={group.git}
+              owner={group.owner}
+              admin={group.admin}
+              rLock={group.rLock}
+              delete={this.deleteGroup}
+              update={this.editGroup}
+              lockRating={this.lockGroup}
+              buttons={true}
+              rButtons={true}
+            />
+          ))}
+        </div>
       </div>
-    )
+    );
   }
 }
 

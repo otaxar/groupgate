@@ -1,107 +1,193 @@
-import React from 'react';
-import { Divider, Card, Image } from 'semantic-ui-react';
-import ModalBasicInfo from '../components/modals/ModalBasicInfo';
-import CourseList from '../components/CourseList';
-import RefList from '../components/RefList';
-import user_img from '../assets/user.png';
-import Auth from '../lib/Auth';
-import axios from 'axios';
+import React, { Component } from 'react';
+import { Card, Grid, Button, Label, Image, Icon, Form, Segment, Message } from 'semantic-ui-react';
+import ModalUserDetails from '../components/modals/ModalUserDetails';
+import axiosInstance from '../lib/axiosInstance';
+import Validator from 'validator';
+import InlineError from '../components/messages/InlineError';
 
-const HeaderStyle:any = { fontSize: '22px', };
-
-const API_URL = `http://localhost:3000/api`
-var config =  { headers: { 'Content-Type' : `application/json`,
-                            Authorization: `${ Auth.getToken() }`     }     }
-var payload = ''
-
-// This page holds the informatiomn about user:
-//   - display name
-//   - about me
-//   - list of courses (with group project) that the student is taking/taken
-//   - list of references (e.g. Linkedin, Git, etc.)
-class MyProfilePage extends React.Component {
-  constructor (props) {
-    super(props)
+class MyProfilePage extends Component {
+  constructor(props) {
+    super(props);
     this.state = {
-      basicInfo: this.props.basicInfo
+      basicInfo: this.props.basicInfo,
+      udId: this.props.udId,
+      ratings: this.props.ratings,
+      ratingsLoaded: this.props.ratingsLoaded,
+      editing: false,
+      errors: {},
+      errMsgHidden: true,
+      errMsg: '',
+    };
+    this.enableEditing = this.enableEditing.bind(this);
+    this.disableEditing = this.disableEditing.bind(this);
+    this.onChange = this.onChange.bind(this);
+    this.onSubmit = this.onSubmit.bind(this);
+    this.validate = this.validate.bind(this);
+  }
+
+  enableEditing() {
+    this.setState({ editing: true });
+  }
+
+  disableEditing() {
+    this.setState({ editing: false });
+  }
+
+  onChange = (e) => {
+    this.setState({
+      basicInfo: { ...this.state.basicInfo, [e.target.name]: e.target.value }
+    });
+  };
+
+  validate = () => {
+    const errors = {};
+    if (!Validator.isEmail(this.state.basicInfo.email)) errors.email = 'Invalid email';
+    if (!this.state.basicInfo.username) errors.username = "Can't be blank";
+    if (!this.state.basicInfo.aboutMe) errors.aboutMe = "Can't be blank";
+    return errors;
+  };
+
+  onSubmit = () => {
+    const errors = this.validate();
+    this.setState({ errors });
+
+    if (Object.keys(errors).length === 0) {
+      axiosInstance.patch('/userdetails/' + this.state.basicInfo.udId, this.state.basicInfo)
+        .then((response) => {
+          this.setState({ basicInfo: response.data, editing: false });
+        })
+        .catch((error) => {
+          if (error.response && error.response.data && error.response.data.error) {
+            this.setState({ errMsgHidden: false, errMsg: error.response.data.error.message });
+          } else {
+            this.setState({ errMsgHidden: false, errMsg: 'Update failed. Please try again.' });
+          }
+          setTimeout(() => {
+            this.setState({ errMsgHidden: true });
+          }, 10000);
+        });
     }
-    //this.getBasicInfo = this.getBasicInfo.bind(this);
-    this.updateBasicInfo = this.updateBasicInfo.bind(this);
-  }
+  };
 
-  componentDidMount(){
-    //console.log("MP->CDM, bInfo: ", this.props.basicInfo)
-    //this.getBasicInfo();
-  }
+  render() {
+    const { basicInfo, udId, ratings, ratingsLoaded } = this.props;
+    const { editing, errors, errMsgHidden, errMsg } = this.state;
 
-  componentWillReceiveProps( nextProps ){
-    if ( nextProps.basicInfo !== this.props.basicInfo ) {
-      this.setState({ basicInfo: nextProps.basicInfo })
+    if (!basicInfo) {
+      return (
+        <div>
+          <Grid>
+            <Grid.Row>
+              <Grid.Column width={16}>
+                <h2>Loading profile...</h2>
+              </Grid.Column>
+            </Grid.Row>
+          </Grid>
+        </div>
+      );
     }
-  }
-/*
-  getBasicInfo() {
-    if( Auth.isUserAuthenticated() ){
-      let userId = Auth.getUserId();
-      axios.get( `${API_URL}/userdetails?filter={"where":{"userId":{"like":"${userId}"}}}`, config )
-        .then( (response) => {
-          //console.log('APP->load userdetails, resp data: ', response.data)      //DEBUG
-          this.setState({
-            basicInfo:{
-              udId:         response.data[0].id,                                  // works also as userdetailId
-              username:     response.data[0].username,
-              aboutMe:      response.data[0].aboutMe
-            }
-          })
-      })
-      .catch( (error) => console.log('Get user info err: ', error.response) );
-    }
-  }
-*/
-  updateBasicInfo( data ){
-        payload = { username: data.username,                                        // TODO - generalize
-                    aboutMe: data.aboutMe      };
-        axios.patch( `${API_URL}/userdetails/${this.props.basicInfo.udId}`, payload, config )
-            .then( (response) => { /*console.log( "App, update resp: ", response) */} ) // DEBUG
-            .catch( (error) => console.log('get user info err: ', error.response) );
 
-        this.setState({ basicInfo: data })
-
-  }
-
-  render () {
-    const { basicInfo } = this.state;
-    //TODO: Format aboutMe to wrap, so it does not leave the grid
     return (
-      <main
-        style={{margin: '0 2rem'}}
-        >
-        <br />
-          <div style={HeaderStyle}>Basic Info</div>
-          <Card fluid>
-            <Card.Content>
-              <Image src={user_img} size='mini' floated='left'/>
-              <ModalBasicInfo basicInfo={ basicInfo }
-                              onSave={ this.updateBasicInfo }  />
-              <Card.Header>
-                <h1>{ basicInfo.username }</h1>
-              </Card.Header>
-            </Card.Content>
-            <Card.Content>
-              <span> <b>About Me:</b> { basicInfo.aboutMe } </span>
-            </Card.Content>
-          </Card>
-
-          <div style={HeaderStyle}>My Courses (with group projects)</div>
-           <Divider fitted />
-           <br/>
-           <CourseList udId={this.props.basicInfo.udId} edit={true}/>
-           <br/>
-           <div style={HeaderStyle}>Reference profiles</div>
-            <Divider fitted /> <br />
-            <RefList udId={this.props.basicInfo.udId}  edit={true}/>
-        </main>
-      )
+      <div>
+        <Grid>
+          <Grid.Row>
+            <Grid.Column width={16}>
+              <h2>My Profile</h2>
+            </Grid.Column>
+          </Grid.Row>
+          <Grid.Row>
+            <Grid.Column width={8}>
+              <Card>
+                <Card.Content>
+                  {editing ? (
+                    <Form onSubmit={this.onSubmit}>
+                      <Grid>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Field error={!!errors.email}>
+                              <Form.Input
+                                type='email'
+                                name='email'
+                                placeholder='Email'
+                                value={this.state.basicInfo.email}
+                                onChange={this.onChange}
+                              />
+                              {errors.email && <InlineError text={errors.email} />}
+                            </Form.Field>
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Field error={!!errors.username}>
+                              <Form.Input
+                                name='username'
+                                placeholder='Username'
+                                value={this.state.basicInfo.username}
+                                onChange={this.onChange}
+                              />
+                              {errors.username && <InlineError text={errors.username} />}
+                            </Form.Field>
+                          </Grid.Column>
+                        </Grid.Row>
+                        <Grid.Row>
+                          <Grid.Column width={16}>
+                            <Form.Field error={!!errors.aboutMe}>
+                              <Form.TextArea
+                                name='aboutMe'
+                                placeholder='About me'
+                                value={this.state.basicInfo.aboutMe}
+                                onChange={this.onChange}
+                              />
+                              {errors.aboutMe && <InlineError text={errors.aboutMe} />}
+                            </Form.Field>
+                          </Grid.Column>
+                        </Grid.Row>
+                      </Grid>
+                      <Button color='teal' type='submit'>Save</Button>
+                      <Button basic onClick={this.disableEditing}>Cancel</Button>
+                    </Form>
+                  ) : (
+                    <div>
+                      <Card.Header>{basicInfo.username}</Card.Header>
+                      <Card.Meta>Email: {basicInfo.email}</Card.Meta>
+                      <Card.Description>{basicInfo.aboutMe}</Card.Description>
+                      <Card.Meta>Rating: {basicInfo.totalRating}% | {basicInfo.numOfVotes} votes</Card.Meta>
+                      <Button basic color='blue' onClick={this.enableEditing}>
+                        <Icon name='pencil' /> Edit
+                      </Button>
+                    </div>
+                  )}
+                </Card.Content>
+              </Card>
+            </Grid.Column>
+            <Grid.Column width={8}>
+              <h3>Ratings</h3>
+              {ratingsLoaded ? (
+                ratings.map((rating) => (
+                  <Card key={rating.id}>
+                    <Card.Content>
+                      <Card.Header>{rating.skills} / {rating.comm} / {rating.time} / {rating.active}</Card.Header>
+                      <Card.Meta>Avg: {rating.avg}</Card.Meta>
+                    </Card.Content>
+                  </Card>
+                ))
+              ) : (
+                <p>Loading ratings...</p>
+              )}
+            </Grid.Column>
+          </Grid.Row>
+        </Grid>
+        <ModalUserDetails
+          basicInfo={this.state.basicInfo}
+          editing={this.state.editing}
+          onClose={this.disableEditing}
+          onSubmit={this.onSubmit}
+          onChange={this.onChange}
+          errors={this.state.errors}
+        />
+      </div>
+    );
   }
 }
+
 export default MyProfilePage;

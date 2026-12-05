@@ -1,198 +1,173 @@
-import React from "react";
-// import jwtDecode from "jwt-decode";
-import { BrowserRouter as Router, Switch, Route } from "react-router-dom";
-import Helmet from 'react-helmet';
-
-import HomePage from "./HomePage";
-import SignInPage from "./SignInPage";
-import SignOutPage from "./SignOutPage";
-import NotFoundPage from "./NotFoundPage";
-import NavBar2 from "../components/NavBar2";
-import MyProfilePage from './MyProfilePage';
-import OtherUsersPage from './OtherUsersPage';
-import GroupsPage from './GroupsPage';
-import InvitationsPage from './InvitationsPage';
-import AuthRoute from "../components/AuthRoute";
+import React, { Component } from 'react';
+import { Route, Switch, Redirect } from 'react-router-dom';
+import { Container } from 'semantic-ui-react';
+import NavBar from '../components/NavBar';
+import SignUpForm from '../components/SignUpForm';
+import LoginForm from '../components/LoginForm';
+import MyProfilePage from '../containers/MyProfilePage';
+import OtherUsersPage from '../containers/OtherUsersPage';
+import InvitationsPage from '../containers/InvitationsPage';
 import Auth from '../lib/Auth';
-import axios from 'axios';
+import axiosInstance from '../lib/axiosInstance';
 
-const API_URL = `http://localhost:3000/api`
-var config =  {
-  headers: {  'Content-Type' : `application/json`,
-              'Authorization': `${ Auth.getToken() }`     }
-}
-
-class App extends React.Component {
+class App extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      authenticated: false,
-      m1ActiveItem: '',
-
-      navbarInfo: { email: '',
-                    totalRating: 0,
-                    numOfVotes: 0,    },
-      basicInfo: {  udId: '',                                                   // udId = userdetailId
-                    username: '',
-                    aboutMe: '',      },
-      courses: [],
-      refs: [],
-      groups: [],
-      invitations: [],
-      tUser: null,                         // user info from the jwt token (rails)
+      userId: null,
+      basicInfo: null,
+      udId: null,
+      ratings: [],
+      ratingsLoaded: false,
     };
-    this.signIn = this.signIn.bind(this);
-    this.signOut = this.signOut.bind(this);
-    this.getUserInfo = this.getUserInfo.bind(this);
-
-    this.create = this.create.bind(this);
-    this.update = this.update.bind(this);
-    this.delete = this.delete.bind(this);
+    this.onSignIn = this.onSignIn.bind(this);
+    this.onSignOut = this.onSignOut.bind(this);
+    this.updateBasicInfo = this.updateBasicInfo.bind(this);
+    this.fetchUserDetails = this.fetchUserDetails.bind(this);
   }
+
   componentDidMount() {
-    this.signIn();
-  }
-
-  componentWillUnmount(){
-    this.signOut();
-  }
-
-  //---------------------------------------------------------------------------
-  getUserInfo(){
-    let userId = Auth.getUserId();
-    let tmpEmail = ''
-    //console.log("APP->userid: ", userId, " token: ", Auth.getToken() )        //DEBUG
-    //console.log("APP->config: ", config)
-
-    // --- GET USER INFO ---
-      axios.get( `${API_URL}/userdetails?filter={"where":{"userId":{"like":"${userId}"}}}`, config )
-      .then( (response) => {
-          //console.log('APP->load userdetails, resp data: ', response.data)      //DEBUG
-          tmpEmail = response.data[0].email
-          this.setState({
-            basicInfo:{
-              udId:         response.data[0].id,
-              username:     response.data[0].username,
-              aboutMe:      response.data[0].aboutMe
-            }
-          })
-          //GET CURRENT USER RATINGS
-          axios.get(`${API_URL}/userdetails/${response.data[0].id}/ratings`, config )                           // TODO: move to dedicated API calls file
-            .then( response => {
-              //console.log('App->get ratings resp: ', response.data, ' length: ', response.data.length )       //DEBUG
-              let tAvg = 0
-              if(response.data.length > 0){
-                for( let i=0; i < response.data.length; i++ ) { tAvg += response.data[i].avg }
-                tAvg /= response.data.length
-              }
-
-              this.setState({ navbarInfo: {   email:  tmpEmail,
-                                              totalRating:  tAvg.toFixed(1),
-                                              numOfVotes:   response.data.length } })
-            })
-            .catch( (error) => console.log('Get ratings error: ', error.response) );
-      })
-      .catch( (error) => console.log('Get user info err: ', error.response) );    // DEBUG
-  }
-  // --------------------------------------------------------------------------
-  create( endPoint, payload ){
-    // console.log("App->create, endpoint: ", endPoint, "payload: ", payload )  //DEBUG
-
-    axios.post(`${API_URL}/${endPoint}`, payload, config )
-    .then( response => {} )
-    .catch( (error) => console.log('Cannot create: ', error.response) );
-  }
-  update( endPoint, payload ){
-    const { udId } = this.state.basicInfo
-    axios.patch( `${API_URL}/${endPoint}/${udId}`, payload, config )
-      .then( (response) => { /*console.log( "App, update resp: ", response) */} ) // DEBUG
-      .catch( (error) => console.log('get user info err: ', error.response) );
-  }
-  delete( endPoint, id ){
-    axios.delete(`${API_URL}/${endPoint}/${id}`, config )
-      .then( response => console.log("App->deleted: ", response) )                // DEBUG
-      .catch( (error) => console.log('Delete error: ', error.response) );
-  }
-  //---------------------------------------------------------------------------
-  signIn() {
-    const jwt = localStorage.getItem("jwt");
-    if (jwt) {
-      // const payload = jwtDecode(jwt);
-      this.setState({ authenticated: true, /*, tUser: payload, */ });
+    if (Auth.isUserAuthenticated()) {
+      var token = Auth.getToken();
+      var userId = Auth.getUserId();
+      if (token && userId) {
+        this.setState({ userId: userId }, this.fetchUserDetails);
+      } else {
+        this.onSignOut();
+      }
     }
-    this.getUserInfo();
   }
-  signOut() {
-    localStorage.removeItem("jwt");
-    localStorage.setItem( 'selectedMenu2', 'myprofile' )
+
+  fetchUserDetails() {
+    var userId = this.state.userId;
+    if (!userId) return;
+    axiosInstance.get('/userdetails?filter={"where":{"userId":"' + userId + '"}}')
+      .then((response) => {
+        if (response.data && response.data.length > 0) {
+          var basicInfo = response.data[0];
+          this.setState({
+            basicInfo: basicInfo,
+            udId: basicInfo.id,
+          });
+          axiosInstance.get('/userdetails/' + basicInfo.id + '/ratings')
+            .then((response) => {
+              this.setState({ ratings: response.data, ratingsLoaded: true });
+            })
+            .catch((error) => console.log('Cannot get ratings: ', error.response));
+        }
+      })
+      .catch((error) => {
+        console.log('Cannot get userdetails: ', error.response);
+        this.onSignOut();
+      });
+  }
+
+  onSignIn() {
+    var userId = Auth.getUserId();
+    if (userId) {
+      this.setState({ userId: userId }, this.fetchUserDetails);
+    }
+  }
+
+  onSignOut() {
+    Auth.deauthenticateUser();
     this.setState({
-      authenticated: false,
-      navbarInfo: {},
-      user: null,
-      tUser: null,
-      m1ActiveItem: 'signin'
+      userId: null,
+      basicInfo: null,
+      udId: null,
+      ratings: [],
+      ratingsLoaded: false,
     });
   }
 
-  //---------------------------------------------------------------------------
+  updateBasicInfo(payload) {
+    if (this.state.basicInfo && this.state.basicInfo.udId) {
+      axiosInstance.patch('/userdetails/' + this.state.basicInfo.udId, payload)
+        .then((response) => {
+          this.setState({ basicInfo: response.data });
+        })
+        .catch((error) => console.log('Cannot update basicInfo: ', error.response));
+    }
+  }
+
+  create(endPoint, payload) {
+    axiosInstance.post('/' + endPoint, payload)
+      .then((response) => {})
+      .catch((error) => console.log('Cannot create: ', error.response));
+  }
+
+  update(endPoint, payload) {
+    if (this.state.basicInfo && this.state.basicInfo.udId) {
+      axiosInstance.patch('/' + endPoint + '/' + this.state.basicInfo.udId, payload)
+        .then((response) => {})
+        .catch((error) => console.log('Err while getting: ', error.response));
+    }
+  }
+
+  delete(endPoint, id) {
+    axiosInstance.delete('/' + endPoint + '/' + id)
+      .then((response) => console.log('App->deleted: ', response))
+      .catch((error) => console.log('Delete error: ', error.response));
+  }
+
   render() {
-    //console.log('APP,render, state->basicInfo: ', this.state.basicInfo)       //DEBUG
-    // console.log('APP,render, state->navbarInfo: ', this.state.navbarInfo)    //DEBUG
-
-    const { basicInfo } = this.state
-
+    var { userId, basicInfo, udId, ratings, ratingsLoaded } = this.state;
     return (
-      <Router >
-        <div className="ui container">
-          <Helmet bodyAttributes={{style: 'background-color : #fff'}}/>
-
-          { this.state.authenticated ? <NavBar2 navbarInfo={this.state.navbarInfo}
-                                                activeItem={'myprofile'}
-                                                onSignOut={this.signOut}
-                                                onMenuClick={this.updateActiveMenuItem}/>
-                                     :   <div></div>                                        }
-          <Switch>
-            <Route exact path="/" component={HomePage} />
-            <Route
-              exact
-              path="/sign_in"
-              render={props => <SignInPage {...props} onSignIn={this.signIn}/>}
-            />
-            <AuthRoute
-              isAuthenticated={ Auth.isUserAuthenticated() }
-              exact path="/myprofile"
-              component={ () => <MyProfilePage basicInfo={ basicInfo } /> }
-            />
-            <AuthRoute
-              isAuthenticated={ Auth.isUserAuthenticated() }
-              user={this.state.user}
-              exact
-              path="/groups"
-              component={ () => <GroupsPage udId={ basicInfo.udId }
-                                            currName={ basicInfo.username }/> }
-            />
-            <AuthRoute
-              isAuthenticated={ Auth.isUserAuthenticated() }
-              user={this.state.user}
-              exact
-              path="/otherusers"
-                component={ () => <OtherUsersPage udId={ basicInfo.udId }
-                                                  currName= { basicInfo.username} /> }
-            />
-            <AuthRoute
-              isAuthenticated={ Auth.isUserAuthenticated() }
-              user={this.state.user}
-              exact
-              path="/invitations"
-              component={ () => <InvitationsPage udId={ basicInfo.udId }
-                                                 currName={ basicInfo.username } /> }
-
-            />
-            <Route exact path="/sign_out" component={SignOutPage} />
-            <Route component={NotFoundPage} />
-          </Switch>
-        </div>
-      </Router>
+      <Container>
+        <NavBar
+          userId={userId}
+          basicInfo={basicInfo}
+          onSignOut={this.onSignOut}
+        />
+        <Switch>
+          <Route exact path='/'>
+            {userId ? <Redirect to='/myProfile' /> : <LoginForm onSignIn={this.onSignIn} />}
+          </Route>
+          <Route exact path='/sign_up'>
+            {userId ? <Redirect to='/myProfile' /> : <SignUpForm onSignIn={this.onSignIn} />}
+          </Route>
+          <Route exact path='/myProfile'>
+            {userId ? (
+              <MyProfilePage
+                basicInfo={basicInfo}
+                udId={udId}
+                ratings={ratings}
+                ratingsLoaded={ratingsLoaded}
+                onUpdateBasicInfo={this.updateBasicInfo}
+              />
+            ) : (
+              <Redirect to='/' />
+            )}
+          </Route>
+          <Route exact path='/otherUsers'>
+            {userId ? (
+              <OtherUsersPage
+                udId={udId}
+                userId={userId}
+                basicInfo={basicInfo}
+              />
+            ) : (
+              <Redirect to='/' />
+            )}
+          </Route>
+          <Route exact path='/invitations'>
+            {userId ? (
+              <InvitationsPage
+                udId={udId}
+                userId={userId}
+                basicInfo={basicInfo}
+                ratings={ratings}
+                ratingsLoaded={ratingsLoaded}
+              />
+            ) : (
+              <Redirect to='/' />
+            )}
+          </Route>
+          <Route exact path='/sign_in'>
+            {userId ? <Redirect to='/myProfile' /> : <LoginForm onSignIn={this.onSignIn} />}
+          </Route>
+        </Switch>
+      </Container>
     );
   }
 }

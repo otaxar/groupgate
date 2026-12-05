@@ -1,7 +1,8 @@
-'use strict';
+"use strict";
 
 var loopback = require('loopback');
 var boot = require('loopback-boot');
+var path = require('path');
 
 var app = module.exports = loopback();
 
@@ -24,7 +25,7 @@ app.start = function() {
 boot(app, __dirname, function(err) {
   if (err) throw err;
 
-  // start the server if `node server.js`
+  // start the server if 
   if (require.main === module)
     app.start();
 });

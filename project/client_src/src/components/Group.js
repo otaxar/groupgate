@@ -1,16 +1,16 @@
-import React, { Component } from "react"
-import { Card, Grid, Label, Button, Image, Icon, Modal } from "semantic-ui-react"
-import team_img from "../assets/team.png"
-import ModalEditGroup from "./modals/ModalAddGroup"
-import ModalDelete from "./modals/ModalDelete"
-import ModalRate from "./modals/ModalRate"
-import axiosInstance from "../lib/axiosInstance"
+import React, { Component } from 'react';
+import { Card, Grid, Label, Button, Image, Icon, Modal } from 'semantic-ui-react';
+import team_img from '../assets/team.png';
+import ModalEditGroup from './modals/ModalAddGroup';
+import ModalDelete from './modals/ModalDelete';
+import ModalRate from './modals/ModalRate';
+import axiosInstance from '../lib/axiosInstance';
 
 const inlineStyle = {
   modal: {
-    marginTop: "0px !important",
-    marginLeft: "auto",
-    marginRight: "auto"
+    marginTop: '0px !important',
+    marginLeft: 'auto',
+    marginRight: 'auto'
   }
 };
 
@@ -24,7 +24,7 @@ class Group extends Component {
       commOK: false,
       timeOK: false,
       activeOK: false,
-      myMemberId: "",
+      myMemberId: '',
       myMemberRlock: null,
       openConfModal: false,
     };
@@ -41,18 +41,17 @@ class Group extends Component {
   componentDidMount() {
     if (this.props.index) {
       var tmp = [];
-      axiosInstance.get("/groups/" + this.props.index + "/userdetails")
+      axiosInstance.get('/groups/' + this.props.index + '/userdetails')
         .then((response) => {
           response.data.map((userdetail) => {
-            if (userdetail.id !== this.props.udId) {
+            if (userdetail.id !== this.props.udId)
               return tmp.push({ udId: userdetail.id, username: userdetail.username, skills: -1.0, comm: -1.0, time: -1.0, active: -1.0 });
-            }
             return undefined;
           });
         })
-        .catch((error) => console.log("Get members err: ", error.response));
+        .catch((error) => console.log('Get members err: ', error.response));
 
-      axiosInstance.get("/groups/" + this.props.index + "/members")
+      axiosInstance.get('/groups/' + this.props.index + '/members')
         .then((response) => {
           response.data.map((member) => {
             if (member.userdetailId !== this.props.udId) {
@@ -65,7 +64,7 @@ class Group extends Component {
           this.setState({ ratings: tmp });
           this.setState({ groupMembers: response.data });
         })
-        .catch((error) => console.log("Get members err: ", error.response));
+        .catch((error) => console.log('Get members err: ', error.response));
     }
   }
 
@@ -82,8 +81,8 @@ class Group extends Component {
       if (ratings[i].skills < 0) ++negCt;
       else usrsLeft--;
     }
-    console.log("Users left: ", usrsLeft);
-    console.log("ratings: ", ratings);
+    console.log('Users left: ', usrsLeft);
+    console.log('ratings: ', ratings);
     if (negCt === 0 && usrsLeft === 0) {
       this.setState({ skillsOK: true });
       usrsLeft = ratings.length;
@@ -128,18 +127,18 @@ class Group extends Component {
         active: ratings[i].active,
         avg: (ratings[i].skills + ratings[i].comm + ratings[i].time + ratings[i].active) / 4
       };
-      axiosInstance.post("/ratings", payload)
-        .then((response) => { console.log("Rating created: ", response.data); })
-        .catch((error) => console.log("Cannot create rating: ", error.response));
+      axiosInstance.post('/ratings', payload)
+        .then((response) => { console.log('Rating created: ', response.data); })
+        .catch((error) => console.log('Cannot create rating: ', error.response));
     }
 
     if (this.props.admin) {
       this.props.lockRating(this.props.index);
     } else {
       let payload = { rLock: true };
-      axiosInstance.patch("/members/" + this.state.myMemberId, payload)
+      axiosInstance.patch('/members/' + this.state.myMemberId, payload)
         .then((response) => {})
-        .catch((error) => console.log("Cannot update my membership rLock : ", error.response));
+        .catch((error) => console.log('Cannot update my membership rLock : ', error.response));
       this.setState({ myMemberRlock: true });
     }
 
@@ -154,9 +153,9 @@ class Group extends Component {
     return (
       <Card>
         <Card.Content>
-          <Image src={team_img} size="mini" floated="left" />
+          <Image src={team_img} size='mini' floated='left' />
           {this.props.buttons ? (
-            <Button.Group size="mini" floated="right">
+            <Button.Group size='mini' floated='right'>
               <ModalEditGroup
                 udId={this.props.udId}
                 index={this.props.index}
@@ -171,8 +170,8 @@ class Group extends Component {
               />
               <ModalDelete
                 index={this.props.index}
-                size={"tiny"}
-                subject={"group"}
+                size={'tiny'}
+                subject={'group'}
                 name={this.props.name}
                 delete={this.props.delete}
               />
@@ -195,8 +194,8 @@ class Group extends Component {
               Git:
             </Grid.Column>
             <Grid.Column width={10}>
-              <a target="_blank" href={"" + this.props.url}>{this.props.url} </a><br />
-              <a target="_blank" href={"" + this.props.git}>{this.props.git} </a>
+              <a target='_blank' href={' ' + this.props.url}>{this.props.url} </a><br />
+              <a target='_blank' href={' ' + this.props.git}>{this.props.git} </a>
             </Grid.Column>
           </Grid>
           Admin: <Label basic horizontal>{this.props.owner}</Label> <br />
@@ -210,8 +209,8 @@ class Group extends Component {
               <Grid>
                 <Grid.Column width={8} />
                 <Grid.Column width={8}>
-                  <Label basic color="green" floated="right">
-                    <Icon name="checkmark" />Members rated
+                  <Label basic color='green' floated='right'>
+                    <Icon name='checkmark' />Members rated
                   </Label>
                 </Grid.Column>
               </Grid>
@@ -236,7 +235,7 @@ class Group extends Component {
                 <Grid>
                   <Grid.Column width={9} />
                   <Grid.Column width={7}>
-                    <Label floated="right">No members yet</Label>
+                    <Label floated='right'>No members yet</Label>
                   </Grid.Column>
                 </Grid>
               )
@@ -247,8 +246,8 @@ class Group extends Component {
         )}
 
         <Modal
-          size="tiny"
-          dimmer={"blurring"}
+          size='tiny'
+          dimmer={'blurring'}
           open={this.state.openConfModal}
           onClose={this.close}
           style={inlineStyle.modal}
@@ -258,7 +257,7 @@ class Group extends Component {
               <Card>
                 <Card.Content>
                   <Card.Header>
-                    <Icon name="checkmark" color="green" />
+                    <Icon name='checkmark' color='green' />
                     Your ratings for {this.props.name} have been submitted.
                   </Card.Header>
                 </Card.Content>
@@ -266,7 +265,7 @@ class Group extends Component {
             </Card.Group>
           </Modal.Content>
           <Modal.Actions>
-            <Button color="green" onClick={this.close}>Close</Button>
+            <Button color='green' onClick={this.close}>Close</Button>
           </Modal.Actions>
         </Modal>
       </Card>

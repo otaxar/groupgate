@@ -1,9 +1,9 @@
-import axios from "axios";
-import Auth from "./Auth";
+import axios from 'axios';
+import Auth from './Auth';
 
 const instance = axios.create({
-  baseURL: "http://localhost:3000/api",
-  headers: { "Content-Type": "application/json" }
+  baseURL: '/api',
+  headers: { 'Content-Type': 'application/json' }
 });
 
 // Request interceptor: attach CURRENT token on EVERY request
@@ -21,7 +21,7 @@ instance.interceptors.response.use(
   function(error) {
     if (error.response && error.response.status === 401) {
       Auth.deauthenticateUser();
-      window.location.href = "/sign_in"; // Hard redirect to clear state
+      window.location.href = '/sign_in';
     }
     return Promise.reject(error);
   }
