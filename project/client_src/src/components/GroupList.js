@@ -147,6 +147,12 @@ class GroupList extends Component {
       .catch((error) => console.log('Cannot lock group: ', error.response));
   };
 
+  // Check if current user owns this group
+  isOwner = (group) => {
+    // group.owner is a boolean, or check if group.userId === this.props.userId
+    return group.owner === true || group.userId === this.props.userId;
+  };
+
   render() {
     const { open, dimmer, errors, courseOptions, nameOK, statusOK } = this.state;
     const statOptions = [
@@ -288,6 +294,7 @@ class GroupList extends Component {
               key={group.id}
               index={group.id}
               udId={this.props.udId}
+              userId={this.props.userId}
               name={group.name}
               status={group.status}
               descr={group.descr}
@@ -300,7 +307,7 @@ class GroupList extends Component {
               delete={this.deleteGroup}
               update={this.editGroup}
               lockRating={this.lockGroup}
-              buttons={true}
+              buttons={this.isOwner(group)}
               rButtons={true}
             />
           ))}

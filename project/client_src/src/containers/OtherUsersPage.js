@@ -23,26 +23,29 @@ class OtherUsersPage extends Component {
   }
 
   render() {
+    const { udId } = this.state;
     return (
       <div>
         <Grid>
           <Grid.Row>
             <Grid.Column width={16}>
               <h2>Other Users</h2>
-              {this.state.users.map((user) => (
-                <User
-                  key={user.id}
-                  index={user.id}
-                  udId={this.state.udId}
-                  userId={this.state.userId}
-                  basicInfo={this.state.basicInfo}
-                  username={user.username}
-                  totalRating={user.totalRating}
-                  numOfVotes={user.numOfVotes}
-                  rButtons={true}
-                  buttons={false}
-                />
-              ))}
+              {this.state.users
+                .filter(user => user.id !== udId)  // Filter out current user
+                .map((user) => (
+                  <User
+                    key={user.id}
+                    index={user.id}
+                    udId={this.state.udId}
+                    userId={this.state.userId}
+                    basicInfo={this.state.basicInfo}
+                    username={user.username}
+                    totalRating={user.totalRating}
+                    numOfVotes={user.numOfVotes}
+                    rButtons={true}
+                    buttons={false}
+                  />
+                ))}
             </Grid.Column>
           </Grid.Row>
         </Grid>

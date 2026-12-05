@@ -1,5 +1,7 @@
 import React, { Component } from 'react';
 import { Card, Grid, Button, Label, Image, Icon, Form, Segment, Message } from 'semantic-ui-react';
+import CourseList from '../components/CourseList';
+import RefList from '../components/RefList';
 import ModalUserDetails from '../components/modals/ModalUserDetails';
 import axiosInstance from '../lib/axiosInstance';
 import Validator from 'validator';
@@ -23,6 +25,18 @@ class MyProfilePage extends Component {
     this.onChange = this.onChange.bind(this);
     this.onSubmit = this.onSubmit.bind(this);
     this.validate = this.validate.bind(this);
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.basicInfo !== this.props.basicInfo) {
+      this.setState({ basicInfo: this.props.basicInfo });
+    }
+    if (prevProps.ratings !== this.props.ratings) {
+      this.setState({ ratings: this.props.ratings });
+    }
+    if (prevProps.ratingsLoaded !== this.props.ratingsLoaded) {
+      this.setState({ ratingsLoaded: this.props.ratingsLoaded });
+    }
   }
 
   enableEditing() {
@@ -52,9 +66,14 @@ class MyProfilePage extends Component {
     this.setState({ errors });
 
     if (Object.keys(errors).length === 0) {
-      axiosInstance.patch('/userdetails/' + this.state.basicInfo.udId, this.state.basicInfo)
+      // Use PUT to update (or create if missing) the userdetail record
+      axiosInstance.put('/userdetails/' + this.state.basicInfo.udId, this.state.basicInfo)
         .then((response) => {
           this.setState({ basicInfo: response.data, editing: false });
+          // Notify parent App to update its state
+          if (this.props.onUpdateBasicInfo) {
+            this.props.onUpdateBasicInfo(response.data);
+          }
         })
         .catch((error) => {
           if (error.response && error.response.data && error.response.data.error) {
@@ -177,6 +196,27 @@ class MyProfilePage extends Component {
             </Grid.Column>
           </Grid.Row>
         </Grid>
+
+        {/* My Courses (with group projects) */}
+        <Grid>
+          <Grid.Row>
+            <Grid.Column width={16}>
+              <h3>My Courses (with group projects)</h3>
+              <CourseList udId={this.props.udId} edit={true} />
+            </Grid.Column>
+          </Grid.Row>
+        </Grid>
+
+        {/* Reference profiles */}
+        <Grid>
+          <Grid.Row>
+            <Grid.Column width={16}>
+              <h3>Reference profiles</h3>
+              <RefList udId={this.props.udId} edit={true} />
+            </Grid.Column>
+          </Grid.Row>
+        </Grid>
+
         <ModalUserDetails
           basicInfo={this.state.basicInfo}
           editing={this.state.editing}
