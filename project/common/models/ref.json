@@ -1,30 +1,63 @@
 {
+  "name": "ref",
+  "base": "PersistedModel",
+  "idInjection": true,
+  "options": {
+    "validateUpsert": true
+  },
   "properties": {
-    "id": {
-      "type": "number",
-      "generated": true
+    "provider": {
+      "type": "string",
+      "required": true
+    },
+    "url": {
+      "type": "string",
+      "required": true
+    },
+    "userdetailId": {
+      "type": "string",
+      "required": true
     },
     "userId": {
-      "type": "number"
-    },
-    "provider": {
-      "type": "string"
+      "type": "string",
+      "required": true
     }
   },
+  "validations": [],
   "relations": {
     "userdetail": {
-      "type": "Userdetail",
-      "key": "userId",
-      "model": "Userdetail",
-      "foreignKey": "userId"
+      "type": "belongsTo",
+      "model": "userdetail",
+      "foreignKey": "userdetailId"
     }
   },
   "acls": [
     {
-      "method": "*",
-      "path": "/refs/*",
-      "role": "user",
-      "scope": "@request.accessToken.id"
+      "accessType": "*",
+      "principalType": "ROLE",
+      "principalId": "$everyone",
+      "permission": "DENY"
+    },
+    {
+      "accessType": "READ",
+      "principalType": "ROLE",
+      "principalId": "$authenticated",
+      "permission": "ALLOW"
+    },
+    {
+      "accessType": "WRITE",
+      "principalType": "ROLE",
+      "principalId": "$owner",
+      "permission": "ALLOW"
+    },
+    {
+      "accessType": "EXECUTE",
+      "principalType": "ROLE",
+      "principalId": "$authenticated",
+      "permission": "ALLOW",
+      "property": "create"
     }
-  ]
+  ],
+  "ownerKey": "userId",
+  "methods": {}
 }

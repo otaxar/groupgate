@@ -1,15 +1,22 @@
 {
+  "_meta": {
+    "sources": [
+      "loopback/common/models",
+      "loopback/server/models",
+      "../common/models",
+      "./models"
+    ],
+    "mixins": [
+      "loopback/common/mixins",
+      "loopback/server/mixins",
+      "../common/mixins",
+      "./mixins"
+    ]
+  },
   "User": {
     "dataSource": "db",
     "public": true,
-    "relations": {
-      "userdetails": {
-        "type": "Userdetail",
-        "key": "id",
-        "model": "userdetail",
-        "foreignKey": "userId"
-      }
-    }
+    "extends": "loopback#User"
   },
   "AccessToken": {
     "dataSource": "db",
@@ -21,7 +28,10 @@
   },
   "RoleMapping": {
     "dataSource": "db",
-    "public": false
+    "public": false,
+    "options": {
+      "strictObjectIDCoercion": true
+    }
   },
   "Role": {
     "dataSource": "db",
@@ -29,86 +39,30 @@
   },
   "userdetail": {
     "dataSource": "db",
-    "public": false,
-    "relations": {
-      "user": {
-        "type": "User",
-        "key": "userId",
-        "model": "User",
-        "foreignKey": "userId"
-      }
-    }
+    "public": true
   },
   "course": {
     "dataSource": "db",
-    "public": false,
-    "relations": {
-      "userdetail": {
-        "type": "Userdetail",
-        "key": "userId",
-        "model": "userdetail",
-        "foreignKey": "userId"
-      }
-    }
+    "public": true
   },
   "ref": {
     "dataSource": "db",
-    "public": false,
-    "relations": {
-      "userdetail": {
-        "type": "Userdetail",
-        "key": "userId",
-        "model": "userdetail",
-        "foreignKey": "userId"
-      }
-    }
+    "public": true
   },
   "group": {
     "dataSource": "db",
-    "public": false,
-    "relations": {
-      "userdetail": {
-        "type": "Userdetail",
-        "key": "userId",
-        "model": "userdetail",
-        "foreignKey": "userId"
-      }
-    }
+    "public": true
   },
   "invite": {
     "dataSource": "db",
-    "public": false,
-    "relations": {
-      "userdetail": {
-        "type": "Userdetail",
-        "key": "userId",
-        "model": "userdetail",
-        "foreignKey": "userId"
-      }
-    }
+    "public": true
   },
   "member": {
     "dataSource": "db",
-    "public": false,
-    "relations": {
-      "userdetail": {
-        "type": "Userdetail",
-        "key": "userId",
-        "model": "userdetail",
-        "foreignKey": "userId"
-      }
-    }
+    "public": true
   },
   "rating": {
     "dataSource": "db",
-    "public": false,
-    "relations": {
-      "userdetail": {
-        "type": "Userdetail",
-        "key": "userId",
-        "model": "userdetail",
-        "foreignKey": "userId"
-      }
-    }
+    "public": true
   }
 }

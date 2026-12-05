@@ -2,9 +2,6 @@
   "initial:before": {
     "loopback#favicon": {}
   },
-  "before:auth": {
-    "loopback#token": {}
-  },
   "initial": {
     "compression": {},
     "cors": {
@@ -34,6 +31,9 @@
     }
   },
   "session": {},
+  "auth": {
+    "loopback#token": {}
+  },
   "parse": {},
   "routes": {
     "loopback#rest": {
