@@ -69,6 +69,7 @@ class RefList extends Component {
   validate = () => {
     const errors = {};
     if (!this.state.refName) { errors.name = "Can't be blank"; }
+    if (!this.state.refUrl) { errors.url = "URL can't be blank"; }
     return errors;
   };
 
@@ -78,10 +79,11 @@ class RefList extends Component {
 
     if (Object.keys(errors).length === 0) {
       this.setState({ open: false });
+      // Model requires 'provider' and 'url' - use name as provider
       let payload = {
-        name: this.state.refName,
-        descr: this.state.refDescr ? this.state.refDescr : '',
-        url: this.state.refUrl
+        provider: this.state.refName,
+        url: this.state.refUrl,
+        descr: this.state.refDescr ? this.state.refDescr : ''
       };
       axiosInstance.post('/userdetails/' + this.props.udId + '/refsActive', payload)
         .then((response) => {
@@ -102,7 +104,13 @@ class RefList extends Component {
   };
 
   editRef = (id, payload) => {
-    axiosInstance.put('/userdetails/' + this.props.udId + '/refsActive/' + id, payload)
+    // Map name to provider for update
+    let updatePayload = { ...payload };
+    if (updatePayload.name) {
+      updatePayload.provider = updatePayload.name;
+      delete updatePayload.name;
+    }
+    axiosInstance.put('/userdetails/' + this.props.udId + '/refsActive/' + id, updatePayload)
       .then((response) => {
         var newRefs = this.state.refs.map(ref => ref.id === id ? response.data : ref);
         this.setState({ refs: newRefs });
@@ -112,10 +120,6 @@ class RefList extends Component {
 
   render() {
     const { open, dimmer, errors, nameOK } = this.state;
-    const statOptions = [
-      { key: '1', text: 'Open', value: 'Open' },
-      { key: '2', text: 'Closed', value: 'Closed' },
-    ];
 
     return (
       <div>
@@ -141,7 +145,7 @@ class RefList extends Component {
                               {errors.name && <InlineError text={errors.name} />}
                               <Form.Input
                                 fluid
-                                placeholder='Reference name (required)'
+                                placeholder='Reference name / Provider (required)'
                                 type='text'
                                 id='refName'
                                 name='refName'
@@ -173,11 +177,12 @@ class RefList extends Component {
                         </Grid.Row>
                         <Grid.Row>
                           <Grid.Column>
+                            {errors.url && <InlineError text={errors.url} />}
                             <Form.Input
                               id='refUrl'
                               name='refUrl'
                               width={16}
-                              placeholder='Reference URL (Paste the HTTP address here) '
+                              placeholder='Reference URL (required, paste the HTTP address here) '
                               value={this.state.refUrl}
                               onChange={(e) => this.setState({ refUrl: e.target.value })}
                             />
@@ -198,7 +203,7 @@ class RefList extends Component {
               Cancel
             </Button>
             <Button
-              disabled={!nameOK}
+              disabled={!nameOK || !this.state.refUrl}
               positive
               icon='checkmark'
               labelPosition='right'
@@ -213,7 +218,7 @@ class RefList extends Component {
               key={ref.id}
               index={ref.id}
               udId={this.props.udId}
-              name={ref.name}
+              provider={ref.provider}
               descr={ref.descr}
               url={ref.url}
               delete={this.deleteRef}

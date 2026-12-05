@@ -101,7 +101,12 @@ class CourseList extends Component {
         var newCourses = this.state.courses.filter(course => course.id !== id);
         this.setState({ courses: newCourses });
       })
-      .catch((error) => console.log('Cannot delete course: ', error.response));
+      .catch((error) => {
+        console.log('Cannot delete course: ', error.response);
+        if (error.response && error.response.data) {
+          console.log('Delete error details:', JSON.stringify(error.response.data, null, 2));
+        }
+      });
   };
 
   editCourse = (id, payload) => {

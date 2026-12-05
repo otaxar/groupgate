@@ -33,7 +33,7 @@
     "coursesTaken": {
       "type": "hasMany",
       "model": "course",
-      "foreignKey": ""
+      "foreignKey": "userdetailId"
     },
     "refsActive": {
       "type": "hasMany",
