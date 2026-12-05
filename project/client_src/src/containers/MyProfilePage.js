@@ -31,6 +31,9 @@ class MyProfilePage extends Component {
     if (prevProps.basicInfo !== this.props.basicInfo) {
       this.setState({ basicInfo: this.props.basicInfo });
     }
+    if (prevProps.udId !== this.props.udId) {
+      this.setState({ udId: this.props.udId });
+    }
     if (prevProps.ratings !== this.props.ratings) {
       this.setState({ ratings: this.props.ratings });
     }
@@ -66,25 +69,72 @@ class MyProfilePage extends Component {
     this.setState({ errors });
 
     if (Object.keys(errors).length === 0) {
-      // Use PUT to update (or create if missing) the userdetail record
-      axiosInstance.put('/userdetails/' + this.state.basicInfo.udId, this.state.basicInfo)
-        .then((response) => {
-          this.setState({ basicInfo: response.data, editing: false });
-          // Notify parent App to update its state
-          if (this.props.onUpdateBasicInfo) {
-            this.props.onUpdateBasicInfo(response.data);
-          }
-        })
-        .catch((error) => {
-          if (error.response && error.response.data && error.response.data.error) {
-            this.setState({ errMsgHidden: false, errMsg: error.response.data.error.message });
-          } else {
-            this.setState({ errMsgHidden: false, errMsg: 'Update failed. Please try again.' });
-          }
+      const udId = this.state.udId;
+      const payload = this.state.basicInfo;
+
+      if (udId) {
+        // Userdetail exists - update it
+        axiosInstance.put('/userdetails/' + udId, payload)
+          .then((response) => {
+            this.setState({ basicInfo: response.data, editing: false });
+            if (this.props.onUpdateBasicInfo) {
+              this.props.onUpdateBasicInfo(response.data);
+            }
+          })
+          .catch((error) => {
+            if (error.response && error.response.data && error.response.data.error) {
+              this.setState({ errMsgHidden: false, errMsg: error.response.data.error.message });
+            } else {
+              this.setState({ errMsgHidden: false, errMsg: 'Update failed. Please try again.' });
+            }
+            setTimeout(() => {
+              this.setState({ errMsgHidden: true });
+            }, 10000);
+          });
+      } else {
+        // No udId - first try to find existing userdetail by userId
+        const basicInfo = this.state.basicInfo;
+        const userId = (basicInfo && basicInfo.userId) || (this.props.basicInfo && this.props.basicInfo.userId);
+        if (userId) {
+          axiosInstance.get('/userdetails?filter={"where":{"userId":"' + userId + '"}}')
+            .then((response) => {
+              if (response.data && response.data.length > 0) {
+                // Found existing userdetail - update it
+                const existingId = response.data[0].id;
+                return axiosInstance.put('/userdetails/' + existingId, payload);
+              } else {
+                // No userdetail exists - create it
+                return axiosInstance.post('/userdetails', {
+                  userId: userId,
+                  username: payload.username,
+                  email: payload.email,
+                  aboutMe: payload.aboutMe
+                });
+              }
+            })
+            .then((response) => {
+              this.setState({ basicInfo: response.data, editing: false, udId: response.data.id });
+              if (this.props.onUpdateBasicInfo) {
+                this.props.onUpdateBasicInfo(response.data);
+              }
+            })
+            .catch((error) => {
+              if (error.response && error.response.data && error.response.data.error) {
+                this.setState({ errMsgHidden: false, errMsg: error.response.data.error.message });
+              } else {
+                this.setState({ errMsgHidden: false, errMsg: 'Save failed. Please try again.' });
+              }
+              setTimeout(() => {
+                this.setState({ errMsgHidden: true });
+              }, 10000);
+            });
+        } else {
+          this.setState({ errMsgHidden: false, errMsg: 'User ID not found. Please log in again.' });
           setTimeout(() => {
             this.setState({ errMsgHidden: true });
           }, 10000);
-        });
+        }
+      }
     }
   };
 
