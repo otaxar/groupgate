@@ -60,7 +60,7 @@ class SignUpForm extends React.Component {
           }
         })
         .then(function() {
-          self.props.onSignIn();
+          self.props.onSignIn('Account created successfully! Welcome to GroupGate!');
         })
         .catch(function(error) {
           self.setState({ loading: false });
@@ -138,7 +138,7 @@ class SignUpForm extends React.Component {
           ),
           React.createElement(Message, null,
             'Already have an account? ',
-            React.createElement(Link, { to: '/sign_up' }, 'Sign Up')
+            React.createElement(Link, { to: '/sign_in' }, 'Sign In')
           )
         )
       )

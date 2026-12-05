@@ -1,97 +1,97 @@
-
 import React from 'react';
 import { Link, withRouter } from 'react-router-dom';
-import { Menu } from "semantic-ui-react";
+import { Menu, Icon } from 'semantic-ui-react';
 
 class NavBar extends React.Component {
   constructor(props){
     super(props)
     this.state = {
-      activeItem: localStorage.getItem( 'selectedMenu' ) || '',
-      user: null,
-      otherGroups: null,
-      otherusers: null
+      activeItem: localStorage.getItem( 'selectedMenu' ) || 'myprofile',
     }
     this.handleItemClick = this.handleItemClick.bind(this)
     this.handleSignOut = this.handleSignOut.bind(this)
   }
 
+  componentWillReceiveProps(nextProps){
+    if(nextProps.activeItem !== this.props.activeItem){
+        this.setState({ activeItem: nextProps.activeItem} );
+    }
+  }
 
   handleItemClick = (e, { name }) => {
-    this.setState({ activeItem: name })
-    localStorage.setItem( 'selectedMenu', name )
+      this.setState({ activeItem: name })
+      localStorage.setItem( 'selectedMenu', name )
   }
 
   handleSignOut = event => {
     event.preventDefault();
-    this.setState({
-      activeItem: 'myprofile'
-    })
+    this.setState({ activeItem: 'myprofile' })
     this.props.onSignOut();
   }
 
   render(){
     const { activeItem } = this.state
-    return(
-          <Menu pointing secondary >
-
-            <Menu.Item as={ Link } name='home' exact to=''
-                      active={activeItem === 'home'} onClick={this.handleItemClick}>
-              <h2>GroupGate</h2>
+    const { userId, basicInfo } = this.props
+    
+    if (userId && basicInfo) {
+      // Authenticated user - show full menu
+      const { username, email } = basicInfo
+      return (
+        <Menu pointing secondary color='blue'>
+          <Menu.Item>
+            <h2>GroupGate</h2>
+          </Menu.Item>
+          <Menu.Item as={ Link } name='otherusers' exact to='otherusers'
+                    active={activeItem === 'otherusers'}
+                    onClick={this.handleItemClick}>
+            <Icon name='user circle' size='large' /> Other Users
+          </Menu.Item>
+          <Menu.Item as={ Link } name='groups' exact to='groups'
+                    active={activeItem === 'groups'}
+                    onClick={this.handleItemClick}>
+            <Icon name='users' size='large' /> Groups
+          </Menu.Item>
+          <Menu.Item as={ Link } name='myprofile' exact to='myprofile'
+                    active={activeItem === 'myprofile'}
+                    onClick={this.handleItemClick}>
+            <Icon name='id card outline' size='large' /> My Profile
+          </Menu.Item>
+          <Menu.Item as={ Link } name='invitations'
+                    exact to='invitations'
+                    active={activeItem === 'invitations'}
+                    onClick={this.handleItemClick}>
+            <Icon name='mail outline' size='large' /> Invitations
+          </Menu.Item>
+          
+          <Menu.Menu position='right'>
+            <Menu.Item color='blue'>
+              <Icon name='user' fitted color='blue' /> {username || email || 'User'}
             </Menu.Item>
-            <Menu.Item position='right' as={ Link } name='signin' exact to='sign_in'
-                      active={activeItem === 'signin'} onClick={this.handleItemClick}>
-              Sign In
-            </Menu.Item>
-            <Menu.Item as={ Link } name='signup' exact to='sign_up'
-                      active={activeItem === 'signup'} onClick={this.handleItemClick}>
-              Sign Up
-            </Menu.Item>
-          </Menu>
-    )
+            <Menu.Item name='logout' icon='sign out' active={activeItem === 'logout'}
+                    onClick={this.handleSignOut} />
+          </Menu.Menu>
+        </Menu>
+      )
+    } else {
+      // Unauthenticated - show Sign In / Sign Up
+      return (
+        <Menu pointing secondary>
+          <Menu.Item as={ Link } name='home' exact to=''
+                    active={activeItem === 'home'} onClick={this.handleItemClick}>
+            <h2>GroupGate</h2>
+          </Menu.Item>
+          <Menu.Item position='right' as={ Link } name='signin' exact to='sign_in'
+                    active={activeItem === 'signin'} onClick={this.handleItemClick}>
+            Sign In
+          </Menu.Item>
+          <Menu.Item as={ Link } name='signup' exact to='sign_up'
+                    active={activeItem === 'signup'} onClick={this.handleItemClick}>
+            Sign Up
+          </Menu.Item>
+        </Menu>
+      )
+    }
   }
 }
 
 export default withRouter(NavBar);
-
-/*
-
-import React from 'react';
-import { NavLink } from 'react-router-dom';
-
-function NavBar (props) {
-
-  const { user, onSignOut = () => {} } = props;
-
-  const handleSignOut = event => {
-    event.preventDefault();
-    onSignOut();
-  }
-
-  return (
-
-    <nav className="NavBar">
-
-      {
-        user ? (
-            <nav>
-              <NavLink exact to="/otherusers">OtherUsers</NavLink>
-              <NavLink exact to="/groups">Groups</NavLink>
-              <NavLink exact to="/myprofile">My Profile</NavLink>
-              <NavLink exact to="/invitations">Invitations</NavLink>
-
-              <span key="1">Hello, {user.full_name}</span>
-              <a key="2" href="/sign_out" onClick={handleSignOut}>Sign Out</a>
-            </nav>
-        ) : (
-          <NavLink exact to="/sign_in">Sign In</NavLink>
-        )
-      }
-    </nav>
-
-  )
-
-}
-
-export default NavBar;
-*/

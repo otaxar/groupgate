@@ -19,11 +19,14 @@ class App extends Component {
       udId: null,
       ratings: [],
       ratingsLoaded: false,
+      authSuccess: false,
+      authMessage: '',
     };
     this.onSignIn = this.onSignIn.bind(this);
     this.onSignOut = this.onSignOut.bind(this);
     this.updateBasicInfo = this.updateBasicInfo.bind(this);
     this.fetchUserDetails = this.fetchUserDetails.bind(this);
+    this.clearAuthMessage = this.clearAuthMessage.bind(this);
   }
 
   componentDidMount() {
@@ -62,11 +65,19 @@ class App extends Component {
       });
   }
 
-  onSignIn() {
+  onSignIn(message) {
     var userId = Auth.getUserId();
     if (userId) {
-      this.setState({ userId: userId }, this.fetchUserDetails);
+      this.setState({ userId: userId, authSuccess: true, authMessage: message || 'Welcome back!' }, () => {
+        this.fetchUserDetails();
+        // Clear success message after 5 seconds
+        setTimeout(this.clearAuthMessage, 5000);
+      });
     }
+  }
+
+  clearAuthMessage() {
+    this.setState({ authSuccess: false, authMessage: '' });
   }
 
   onSignOut() {
@@ -77,6 +88,8 @@ class App extends Component {
       udId: null,
       ratings: [],
       ratingsLoaded: false,
+      authSuccess: false,
+      authMessage: '',
     });
   }
 
@@ -111,7 +124,7 @@ class App extends Component {
   }
 
   render() {
-    var { userId, basicInfo, udId, ratings, ratingsLoaded } = this.state;
+    var { userId, basicInfo, udId, ratings, ratingsLoaded, authSuccess, authMessage } = this.state;
     return (
       <Container>
         <NavBar
@@ -119,6 +132,22 @@ class App extends Component {
           basicInfo={basicInfo}
           onSignOut={this.onSignOut}
         />
+        {authSuccess && authMessage && (
+          <div style={{ 
+            position: 'fixed', 
+            top: '70px', 
+            right: '20px', 
+            zIndex: 9999,
+            padding: '15px 25px',
+            backgroundColor: '#21ba45',
+            color: 'white',
+            borderRadius: '4px',
+            boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
+            fontSize: '16px'
+          }}>
+            {authMessage}
+          </div>
+        )}
         <Switch>
           <Route exact path='/'>
             {userId ? <Redirect to='/myProfile' /> : <LoginForm onSignIn={this.onSignIn} />}

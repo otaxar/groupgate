@@ -43,7 +43,7 @@ class LoginForm extends React.Component {
         .then(function(response) {
           if (response.status === 200) {
             Auth.authenticateUser(response.data);
-            self.props.onSignIn();
+            self.props.onSignIn('Welcome back!');
           }
         })
         .catch(function(error) {
