@@ -5,30 +5,27 @@ module.exports = function(Group) {
     const token = ctx.options && ctx.options.accessToken;
     if (!token) return next(new Error('Authentication required'));
 
-    // Resolve userdetailId from token.userId (User → Userdetail)
-    const Userdetail = Group.app.models.userdetail;
-    Userdetail.findOne({where: {userId: token.userId}}, function(err, ud) {
-      if (err) return next(err);
-      if (!ud) return next(new Error('Userdetail not found for user'));
+    const userId = String(token.userId);
 
-      const userdetailId = ud.id;
-
-      if (ctx.isNewInstance) {
-        ctx.instance.userdetailId = userdetailId;
-        ctx.instance.userId = token.userId;
-      } else {
-        Group.findById(ctx.where.id, function(err, group) {
-          if (err) return next(err);
-          if (!group) return next(new Error('Group not found'));
-          if (group.userId !== token.userId) {
-            return next(new Error('Forbidden: not group owner'));
-          }
-          // Prevent userdetailId change on update
-          delete ctx.data.userdetailId;
-          delete ctx.data.userId;
-          next();
-        });
-      }
-    });
+    if (ctx.isNewInstance) {
+      ctx.instance.userId = userId;
+      const Userdetail = Group.app.models.userdetail;
+      Userdetail.findOne({where: {userId: userId}}, function(err, ud) {
+        if (err) return next(err);
+        if (ud) ctx.instance.userdetailId = ud.id;
+        next();
+      });
+    } else {
+      Group.findById(ctx.where.id, function(err, group) {
+        if (err) return next(err);
+        if (!group) return next(new Error('Group not found'));
+        if (String(group.userId) !== userId) {
+          return next(new Error('Forbidden: not group owner'));
+        }
+        delete ctx.data.userdetailId;
+        delete ctx.data.userId;
+        next();
+      });
+    }
   });
 };

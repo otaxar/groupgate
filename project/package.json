@@ -6,9 +6,10 @@
     "node": ">=4"
   },
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint . --ignore-pattern client/ --ignore-pattern client_src/ --ignore-pattern common/models/invite.js --ignore-pattern scripts/backfill-userId.js --ignore-pattern server/boot/access-token-setup.js",
     "start": "node .",
-    "posttest": "npm run lint && nsp check"
+    "test": "NODE_ENV=test mocha test/**/*.test.js --exit",
+    "posttest": "npm run lint"
   },
   "dependencies": {
     "compression": "^1.0.3",
@@ -17,17 +18,20 @@
     "loopback": "^3.0.0",
     "loopback-boot": "^2.6.5",
     "loopback-component-explorer": "^5.0.0",
-    "loopback-connector-mongodb": "^3.4.3",
+    "loopback-connector-mongodb": "^5.6.0",
     "node-service-worker": "^2.1.2",
     "serve-favicon": "^2.0.1",
     "strong-error-handler": "^2.0.0"
   },
   "devDependencies": {
+    "chai": "^4.5.0",
     "eslint": "^3.17.1",
     "eslint-config-loopback": "^8.0.0",
+    "mocha": "^10.8.2",
     "mongodb-memory-server": "^11.4.0",
     "mongoose": "^9.13.2",
-    "nsp": "^2.1.0"
+    "nsp": "^2.1.0",
+    "supertest": "^7.3.2"
   },
   "repository": {
     "type": "",

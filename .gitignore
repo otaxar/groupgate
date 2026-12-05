@@ -22,3 +22,5 @@ yarn-error.log*
 node_modules/
 ._*
 project/server/datasources.local.js
+project/server/datasources.test.js
+.aider*

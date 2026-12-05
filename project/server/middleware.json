@@ -32,7 +32,11 @@
   },
   "session": {},
   "auth": {
-    "loopback#token": {}
+    "loopback#token": {
+      "params": {
+        "bearerTokenBase64Encoded": false
+      }
+    }
   },
   "parse": {},
   "routes": {

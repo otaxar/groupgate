@@ -1,85 +1,152 @@
-const request = require('supertest');
-const LoopBack = require('loopback');
-const path = require('path');
+'use strict';
 
-// Import the server
+const request = require('supertest');
+const chai = require('chai');
+const expect = chai.expect;
+
 const app = require('../server/server');
 
-// Use the test database
-app.boot.db.connect('alt-lb-test');
+// Wait for app to fully boot (datasources connected)
+function waitForBoot(app) {
+  return new Promise(function(resolve) {
+    var dbConnected = app.dataSources.db && app.dataSources.db.connected;
+    var DbConnected = app.dataSources.Db && app.dataSources.Db.connected;
+    if (dbConnected && DbConnected) {
+      resolve();
+    } else {
+      app.once('started', resolve);
+      var check = setInterval(function() {
+        dbConnected = app.dataSources.db && app.dataSources.db.connected;
+        DbConnected = app.dataSources.Db && app.dataSources.Db.connected;
+        if (dbConnected && DbConnected) {
+          clearInterval(check);
+          resolve();
+        }
+      }, 50);
+    }
+  });
+}
+
+function clearCollections(app) {
+  return new Promise(function(resolve) {
+    var models = [
+      'userdetail', 'User', 'AccessToken', 'course',
+      'group', 'invite', 'member', 'rating', 'ref'
+    ];
+    var pending = models.length;
+    if (pending === 0) return resolve();
+    models.forEach(function(modelName) {
+      var Model = app.models[modelName];
+      if (Model && Model.destroyAll) {
+        Model.destroyAll(function(err) {
+          if (err) console.warn('Error clearing', modelName, err);
+          pending--;
+          if (pending === 0) resolve();
+        });
+      } else {
+        pending--;
+        if (pending === 0) resolve();
+      }
+    });
+  });
+}
 
 describe('Authentication and ACL Tests', function() {
+  this.timeout(15000);
   let userAToken = null;
   let userBToken = null;
+  let userAId = null;
+  let userBId = null;
 
-  before('Clean database', function(done) {
-    app.boot.db.clean(function(err) {
-      if (err) throw err;
+  before('Wait for boot and clear test collections', function(done) {
+    waitForBoot(app).then(function() {
+      return clearCollections(app);
+    }).then(function() {
       done();
-    });
+    }).catch(done);
   });
 
-  before('Start server', function(done) {
-    app.start(function() {
+  after('Clear test collections', function(done) {
+    clearCollections(app).then(function() {
       done();
-    });
-  });
-
-  after('Stop server', function(done) {
-    app.stop(function() {
-      done();
-    });
+    }).catch(done);
   });
 
   describe('User Registration and Login', function() {
     it('should register User A and get a valid AccessToken', function(done) {
-      request(app.httpServer)
+      request(app)
         .post('/api/users')
         .send({name: 'User A', email: 'usera@test.com', password: 'password123'})
         .end(function(err, res) {
           if (err) return done(err);
-          expect(res.status).to.equal(201);
-          expect(res.body.accessToken.id).to.not.be.null;
-          userAToken = res.body.accessToken.id;
-          done();
+          expect([200, 201]).to.include(res.status);
+          request(app)
+            .post('/api/users/login')
+            .send({email: 'usera@test.com', password: 'password123'})
+            .end(function(err, res) {
+              if (err) return done(err);
+              expect(res.status).to.equal(200);
+              expect(res.body.id).to.exist;
+              userAToken = res.body.id;
+              userAId = res.body.userId;
+              console.log('User A token:', userAToken);
+              console.log('User A id:', userAId);
+              done();
+            });
         });
     });
 
     it('should register User B and get a valid AccessToken', function(done) {
-      request(app.httpServer)
+      request(app)
         .post('/api/users')
         .send({name: 'User B', email: 'userb@test.com', password: 'password123'})
         .end(function(err, res) {
           if (err) return done(err);
-          expect(res.status).to.equal(201);
-          expect(res.body.accessToken.id).to.not.be.null;
-          userBToken = res.body.accessToken.id;
-          done();
+          expect([200, 201]).to.include(res.status);
+          request(app)
+            .post('/api/users/login')
+            .send({email: 'userb@test.com', password: 'password123'})
+            .end(function(err, res) {
+              if (err) return done(err);
+              expect(res.status).to.equal(200);
+              expect(res.body.id).to.exist;
+              userBToken = res.body.id;
+              userBId = res.body.userId;
+              console.log('User B token:', userBToken);
+              console.log('User B id:', userBId);
+              done();
+            });
         });
     });
 
     it('should login User A and get a valid AccessToken', function(done) {
-      request(app.httpServer)
-        .post('/api/users/usera@test.com/login')
-        .send({password: 'password123'})
+      request(app)
+        .post('/api/users/login')
+        .send({email: 'usera@test.com', password: 'password123'})
         .end(function(err, res) {
           if (err) return done(err);
           expect(res.status).to.equal(200);
-          expect(res.body.accessToken.id).to.not.be.null;
-          userAToken = res.body.accessToken.id;
+          expect(res.body.id).to.exist;
+          userAToken = res.body.id;
+          userAId = res.body.userId;
+          console.log('Login User A token:', userAToken);
+          console.log('Login User A id:', userAId);
           done();
         });
     });
 
     it('should login User B and get a valid AccessToken', function(done) {
-      request(app.httpServer)
-        .post('/api/users/userb@test.com/login')
-        .send({password: 'password123'})
+      request(app)
+        .post('/api/users/login')
+        .send({email: 'userb@test.com', password: 'password123'})
         .end(function(err, res) {
           if (err) return done(err);
           expect(res.status).to.equal(200);
-          expect(res.body.accessToken.id).to.not.be.null;
-          userBToken = res.body.accessToken.id;
+          expect(res.body.id).to.exist;
+          userBToken = res.body.id;
+          userBId = res.body.userId;
+          console.log('Login User B token:', userBToken);
+          console.log('Login User B id:', userBId);
           done();
         });
     });
@@ -87,17 +154,15 @@ describe('Authentication and ACL Tests', function() {
 
   describe('Unauthenticated Access', function() {
     it('GET /api/groups should return 401', function(done) {
-      request(app.httpServer)
-        .get('/api/groups')
-        .end(function(err, res) {
-          if (err) return done(err);
-          expect(res.status).to.equal(401);
-          done();
-        });
+      request(app).get('/api/groups').end(function(err, res) {
+        if (err) return done(err);
+        expect(res.status).to.equal(401);
+        done();
+      });
     });
 
     it('POST /api/groups should return 401', function(done) {
-      request(app.httpServer)
+      request(app)
         .post('/api/groups')
         .send({name: 'Test Group'})
         .end(function(err, res) {
@@ -108,17 +173,15 @@ describe('Authentication and ACL Tests', function() {
     });
 
     it('GET /api/courses should return 401', function(done) {
-      request(app.httpServer)
-        .get('/api/courses')
-        .end(function(err, res) {
-          if (err) return done(err);
-          expect(res.status).to.equal(401);
-          done();
-        });
+      request(app).get('/api/courses').end(function(err, res) {
+        if (err) return done(err);
+        expect(res.status).to.equal(401);
+        done();
+      });
     });
 
     it('POST /api/courses should return 401', function(done) {
-      request(app.httpServer)
+      request(app)
         .post('/api/courses')
         .send({name: 'Test Course'})
         .end(function(err, res) {
@@ -129,17 +192,15 @@ describe('Authentication and ACL Tests', function() {
     });
 
     it('GET /api/ratings should return 401', function(done) {
-      request(app.httpServer)
-        .get('/api/ratings')
-        .end(function(err, res) {
-          if (err) return done(err);
-          expect(res.status).to.equal(401);
-          done();
-        });
+      request(app).get('/api/ratings').end(function(err, res) {
+        if (err) return done(err);
+        expect(res.status).to.equal(401);
+        done();
+      });
     });
 
     it('POST /api/ratings should return 401', function(done) {
-      request(app.httpServer)
+      request(app)
         .post('/api/ratings')
         .send({userId: 'some-id', rating: 5})
         .end(function(err, res) {
@@ -151,45 +212,49 @@ describe('Authentication and ACL Tests', function() {
   });
 
   describe('Authenticated User A - Create', function() {
-    it('POST /api/groups should create a group with User A\'s userId', function(done) {
-      request(app.httpServer)
+    let groupA = null;
+    let courseA = null;
+
+    it('POST /api/groups should create a group with User A userId', function(done) {
+      request(app)
         .post('/api/groups')
         .set('Authorization', 'Bearer ' + userAToken)
         .send({name: 'User A Group'})
         .end(function(err, res) {
+          console.log('Create group response:', res.status, JSON.stringify(res.body));
           if (err) return done(err);
-          expect(res.status).to.equal(201);
-          const group = res.body;
-          expect(group.userId).to.equal(userAToken.split('.')[1]); // Extract userId from token if needed, or check against user model
+          expect([200, 201]).to.include(res.status);
+          expect(res.body.userId).to.equal(userAId);
+          groupA = res.body;
           done();
         });
     });
 
-    it('POST /api/courses should create a course with User A\'s userId', function(done) {
-      request(app.httpServer)
+    it('POST /api/courses should create a course with User A userId', function(done) {
+      request(app)
         .post('/api/courses')
         .set('Authorization', 'Bearer ' + userAToken)
         .send({name: 'User A Course'})
         .end(function(err, res) {
+          console.log('Create course response:', res.status, JSON.stringify(res.body));
           if (err) return done(err);
-          expect(res.status).to.equal(201);
-          const course = res.body;
-          // Verify userId is stamped correctly based on model hooks
-          expect(course.userId).to.equal(userAToken.split('.')[1]); 
+          expect([200, 201]).to.include(res.status);
+          expect(res.body.userId).to.equal(userAId);
+          courseA = res.body;
           done();
         });
     });
 
-    it('POST /api/ratings should create a rating with User A\'s userId', function(done) {
-      request(app.httpServer)
+    it('POST /api/ratings should create a rating with User A userId', function(done) {
+      request(app)
         .post('/api/ratings')
         .set('Authorization', 'Bearer ' + userAToken)
-        .send({courseId: 1, rating: 5}) // Assuming courseId 1 exists or will be created
+        .send({courseId: courseA ? courseA.id : 1, skills: 5, comm: 4, time: 5, active: 4, avg: 4.5})
         .end(function(err, res) {
+          console.log('Create rating response:', res.status, JSON.stringify(res.body));
           if (err) return done(err);
-          expect(res.status).to.equal(201);
-          const rating = res.body;
-          expect(rating.userId).to.equal(userAToken.split('.')[1]);
+          expect([200, 201]).to.include(res.status);
+          expect(res.body.userId).to.equal(userAId);
           done();
         });
     });
@@ -198,44 +263,36 @@ describe('Authentication and ACL Tests', function() {
   describe('Authenticated User A - Update/Delete Own Records', function() {
     let groupA = null;
     let courseA = null;
-    let ratingA = null;
 
     before('Create records for User A', function(done) {
-      request(app.httpServer)
+      request(app)
         .post('/api/groups')
         .set('Authorization', 'Bearer ' + userAToken)
         .send({name: 'User A Group'})
         .end(function(err, res) {
           if (err) return done(err);
+          console.log('Before hook - Create group:', res.status, JSON.stringify(res.body));
           groupA = res.body;
-          
-          request(app.httpServer)
+          request(app)
             .post('/api/courses')
             .set('Authorization', 'Bearer ' + userAToken)
             .send({name: 'User A Course'})
             .end(function(err, res) {
               if (err) return done(err);
+              console.log('Before hook - Create course:', res.status, JSON.stringify(res.body));
               courseA = res.body;
-
-              request(app.httpServer)
-                .post('/api/ratings')
-                .set('Authorization', 'Bearer ' + userAToken)
-                .send({courseId: courseA.id, rating: 5})
-                .end(function(err, res) {
-                  if (err) return done(err);
-                  ratingA = res.body;
-                  done();
-                });
+              done();
             });
         });
     });
 
     it('User A can update their own group', function(done) {
-      request(app.httpServer)
+      request(app)
         .patch('/api/groups/' + groupA.id)
         .set('Authorization', 'Bearer ' + userAToken)
         .send({name: 'Updated User A Group'})
         .end(function(err, res) {
+          console.log('Update group response:', res.status, JSON.stringify(res.body));
           if (err) return done(err);
           expect(res.status).to.equal(200);
           done();
@@ -243,39 +300,63 @@ describe('Authentication and ACL Tests', function() {
     });
 
     it('User A can delete their own group', function(done) {
-      request(app.httpServer)
+      request(app)
         .del('/api/groups/' + groupA.id)
         .set('Authorization', 'Bearer ' + userAToken)
         .end(function(err, res) {
+          console.log('Delete group response:', res.status, JSON.stringify(res.body));
           if (err) return done(err);
-          expect(res.status).to.equal(204);
+          expect([200, 204]).to.include(res.status);
           done();
         });
     });
 
-    it('User B cannot update User A\'s group', function(done) {
-      request(app.httpServer)
+    it('User B cannot update User A group', function(done) {
+      request(app)
         .patch('/api/groups/' + groupA.id)
         .set('Authorization', 'Bearer ' + userBToken)
         .send({name: 'Hacked Group'})
         .end(function(err, res) {
           if (err) return done(err);
-          expect(res.status).to.equal(401); // Or 403 depending on implementation
+          expect([401, 403]).to.include(res.status);
           done();
         });
     });
 
-    it('User B cannot delete User A\'s group', function(done) {
-      request(app.httpServer)
+    it('User B cannot delete User A group', function(done) {
+      request(app)
         .del('/api/groups/' + groupA.id)
         .set('Authorization', 'Bearer ' + userBToken)
         .end(function(err, res) {
           if (err) return done(err);
-          expect(res.status).to.equal(401); // Or 403 depending on implementation
+          expect([401, 403]).to.include(res.status);
           done();
         });
     });
-    
-    // Repeat similar tests for courses and ratings if needed, or generalize
+
+    it('User A can update their own course', function(done) {
+      request(app)
+        .patch('/api/courses/' + courseA.id)
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({name: 'Updated User A Course'})
+        .end(function(err, res) {
+          console.log('Update course response:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          done();
+        });
+    });
+
+    it('User B cannot update User A course', function(done) {
+      request(app)
+        .patch('/api/courses/' + courseA.id)
+        .set('Authorization', 'Bearer ' + userBToken)
+        .send({name: 'Hacked Course'})
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect([401, 403]).to.include(res.status);
+          done();
+        });
+    });
   });
 });
