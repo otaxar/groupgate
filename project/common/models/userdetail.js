@@ -15,7 +15,14 @@ module.exports = function(Userdetail) {
       next();
     } else {
       // On update, verify ownership
-      Userdetail.findById(ctx.where.id, function(err, instance) {
+      // Handle both PUT (ctx.instance.id) and PATCH (ctx.where.id) cases
+      const instanceId = ctx.instance && ctx.instance.id ? ctx.instance.id : ctx.where && ctx.where.id;
+      
+      if (!instanceId) {
+        return next(new Error('Userdetail ID not found in request'));
+      }
+
+      Userdetail.findById(instanceId, function(err, instance) {
         if (err) return next(err);
         if (!instance) return next(new Error('Userdetail not found'));
         if (String(instance.userId) !== userId) {
