@@ -117,7 +117,8 @@ class ModalAddGroup extends Component {
           url: this.state.url,
           git: this.state.git
         };
-        this.props.update(payload, this.props.index);
+        // Call update with (id, payload) - parent handles response and state update
+        this.props.update(this.props.index, payload);
       } else {
         let payload = {
           name: this.state.name,

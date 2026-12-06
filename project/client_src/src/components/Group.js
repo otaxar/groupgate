@@ -70,8 +70,8 @@ class Group extends Component {
 
   close = () => { this.setState({ openConfModal: false }); };
 
-  update(data, status, id) {
-    this.props.update(data, status, id);
+  update(id, payload) {
+    this.props.update(id, payload);
   }
 
   valSkills(ratings) {
