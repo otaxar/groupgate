@@ -1,93 +1,73 @@
 import React, { Component } from 'react';
-import { Card, Grid, Button, Icon, Modal, Popup } from 'semantic-ui-react';
-import ModalAddRef from './modals/ModalAddRef';
-import ModalDelete from './modals/ModalDelete';
+import { Card } from "semantic-ui-react";
 import Ref from './Ref';
+import ModalAddRef from './modals/ModalAddRef';
 import axiosInstance from '../lib/axiosInstance';
 
-class RefList extends Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      refs: [],
-    };
-  }
-
-  componentDidMount() {
-    if (this.props.udId) {
-      axiosInstance.get('/userdetails/' + this.props.udId + '/refsActive')
-        .then((response) => {
-          this.setState({ refs: response.data });
-        })
-        .catch((error) => console.log('Cannot get refs: ', error.response));
+class RefList extends Component{
+  constructor(props){
+    super(props)
+    this.state ={
+        udId: this.props.udId,
+        refs: []
     }
+
+    this.add = this.add.bind(this);
+    this.delete = this.delete.bind(this);
+    this.eachRef = this.eachRef.bind(this);
   }
 
-  addRef = (payload) => {
+  componentDidMount(){
+    if(this.props.udId)
+      axiosInstance.get('/userdetails/' + this.props.udId + '/refsActive')
+        .then( response => this.setState({ refs: response.data }) )
+        .catch( (error) => console.log('Cannot get refs: ', error.response) );
+  }
+
+  add( data ){
+    let payload = { provider: data.provider, url: data.url }
     axiosInstance.post('/userdetails/' + this.props.udId + '/refsActive', payload)
       .then((response) => {
-        var newRefs = this.state.refs.concat(response.data);
-        this.setState({ refs: newRefs });
+        this.setState({ refs: [...this.state.refs, response.data] });
       })
-      .catch((error) => console.log('Cannot create ref: ', error.response));
-  };
+      .catch((error) => console.log('Cannot create: ', error.response));
+  }
 
-  deleteRef = (id) => {
+  delete( id ){
     axiosInstance.delete('/userdetails/' + this.props.udId + '/refsActive/' + id)
       .then(() => {
-        var newRefs = this.state.refs.filter(ref => ref.id !== id);
-        this.setState({ refs: newRefs });
+        this.setState(
+          prevState => ({ refs: prevState.refs.filter( ref => ref.id !== id ) })
+        );
       })
-      .catch((error) => console.log('Cannot delete ref: ', error.response));
-  };
+      .catch((error) => console.log('Delete error: ', error.response));
+  }
 
-  editRef = (id, payload) => {
-    // Map name to provider for update
-    let updatePayload = { ...payload };
-    if (updatePayload.name) {
-      updatePayload.provider = updatePayload.name;
-      delete updatePayload.name;
-    }
-    axiosInstance.put('/userdetails/' + this.props.udId + '/refsActive/' + id, updatePayload)
-      .then((response) => {
-        var newRefs = this.state.refs.map(ref => ref.id === id ? response.data : ref);
-        this.setState({ refs: newRefs });
-      })
-      .catch((error) => console.log('Cannot update ref: ', error.response));
-  };
+  eachRef(ref, i) {
+    return (
+      <Ref key={i}
+        index={ref.id}
+        provider={ref.provider}
+        url={ref.url}
+        recordId={ref.id}
+        edit={this.props.edit}
+        delete={this.delete}
+      />
+    )
+  }
 
   render() {
-    return (
+    const { refs } = this.state
+    return(
       <div>
-        <Popup
-          trigger={
-            <Button id='add' basic color='blue' onClick={() => {}}> + Add Ref</Button>
-          }
-          content='Add a new reference'
-          size='tiny'
-        />
-        <ModalAddRef
-          udId={this.props.udId}
-          add={this.addRef}
-          editMode={false}
-        />
-        <div>
-          {this.state.refs.map((ref) => (
-            <Ref
-              key={ref.id}
-              index={ref.id}
-              udId={this.props.udId}
-              provider={ref.provider}
-              descr={ref.descr}
-              url={ref.url}
-              delete={this.deleteRef}
-              update={this.editRef}
-              buttons={true}
-            />
-          ))}
-        </div>
+        { this.props.edit ? <ModalAddRef add={this.add} /> : <div></div>
+        }
+        <br/>
+        <Card.Group itemsPerRow='2'>
+          { refs.map(this.eachRef) }
+        </Card.Group>
       </div>
-    );
+    )
   }
 }
 
