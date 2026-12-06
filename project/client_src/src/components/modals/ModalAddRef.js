@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Modal, Dropdown, Button, Form, Card, Grid, TextArea } from 'semantic-ui-react';
+import { Modal, Dropdown, Button, Form, Card, Grid } from 'semantic-ui-react';
 import InlineError from "../messages/InlineError";
 
 // Correction of the default Modal formatting bug
@@ -25,7 +25,6 @@ class ModalAddRef extends Component {
     this.state = {
       provider: props.provider || '',
       url: props.url || '',
-      descr: props.descr || '',
       open: false,
       errors: {},
       providerOK: false,
@@ -38,13 +37,11 @@ class ModalAddRef extends Component {
     if (prevProps.editMode !== this.props.editMode ||
         (this.props.editMode && (
           prevProps.provider !== this.props.provider ||
-          prevProps.url !== this.props.url ||
-          prevProps.descr !== this.props.descr
+          prevProps.url !== this.props.url
         ))) {
       this.setState({
         provider: this.props.provider || '',
         url: this.props.url || '',
-        descr: this.props.descr || '',
         errors: {},
         providerOK: !!this.props.provider,
         urlOK: !!this.props.url,
@@ -70,7 +67,6 @@ class ModalAddRef extends Component {
     this.setState({
       provider: '',
       url: '',
-      descr: '',
       providerOK: false,
       urlOK: false,
       open: false,
@@ -94,16 +90,14 @@ class ModalAddRef extends Component {
       if (this.props.editMode) {
         let payload = {
           provider: this.state.provider,
-          url: this.state.url,
-          descr: this.state.descr ? this.state.descr : ''
+          url: this.state.url
         };
         // RefList.editRef expects (id, payload) - match argument order
         this.props.update(this.props.index, payload);
       } else {
         let payload = {
           provider: this.state.provider,
-          url: this.state.url,
-          descr: this.state.descr ? this.state.descr : ''
+          url: this.state.url
         };
         this.props.add(payload);
       }
@@ -172,19 +166,7 @@ class ModalAddRef extends Component {
                             </Form.Field>
                           </Grid.Column>
                         </Grid.Row>
-                        <Grid.Row>
-                          <Grid.Column width={16}>
-                            <Form.Input
-                              id='descr'
-                              name='descr'
-                              control={TextArea}
-                              autoHeight
-                              placeholder='Description'
-                              value={this.state.descr}
-                              onChange={(e) => this.setState({ descr: e.target.value })}
-                            />
-                          </Grid.Column>
-                        </Grid.Row>
+
                       </Grid>
                     </Form>
                   </Card.Description><br />

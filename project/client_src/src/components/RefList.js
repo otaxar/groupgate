@@ -20,7 +20,6 @@ class RefList extends Component {
     this.state = {
       refs: [],
       refName: '',
-      refDescr: '',
       refUrl: '',
       open: false,
       errors: {},
@@ -49,7 +48,6 @@ class RefList extends Component {
       open: true,
       errors: {},
       refName: '',
-      refDescr: '',
       refUrl: ''
     });
   };
@@ -82,8 +80,7 @@ class RefList extends Component {
       // Model requires 'provider' and 'url' - use name as provider
       let payload = {
         provider: this.state.refName,
-        url: this.state.refUrl,
-        descr: this.state.refDescr ? this.state.refDescr : ''
+        url: this.state.refUrl
       };
       axiosInstance.post('/userdetails/' + this.props.udId + '/refsActive', payload)
         .then((response) => {
