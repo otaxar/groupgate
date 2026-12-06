@@ -90,7 +90,8 @@ class ModalAddCourse extends Component {
           url: this.state.url,
           git: this.state.git
         };
-        this.props.update(payload, this.props.index);
+        // editCourse expects (id, payload) - fix argument order
+        this.props.update(this.props.index, payload);
       } else {
         let payload = {
           name: this.state.name,
