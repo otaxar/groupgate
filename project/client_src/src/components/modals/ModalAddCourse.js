@@ -27,7 +27,14 @@ class ModalAddCourse extends Component {
   }
 
   componentDidUpdate(prevProps) {
-    if (prevProps.editMode !== this.props.editMode) {
+    // Update when editMode changes OR when in edit mode and props change
+    if (prevProps.editMode !== this.props.editMode ||
+        (this.props.editMode && (
+          prevProps.name !== this.props.name ||
+          prevProps.descr !== this.props.descr ||
+          prevProps.url !== this.props.url ||
+          prevProps.git !== this.props.git
+        ))) {
       this.setState({
         name: this.props.name || '',
         descr: this.props.descr || '',
@@ -44,6 +51,7 @@ class ModalAddCourse extends Component {
       dimmer,
       open: true,
       errors: {},
+      nameOK: !!this.props.name,
     });
   };
 
