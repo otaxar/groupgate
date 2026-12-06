@@ -45,7 +45,8 @@ class RefList extends Component{
   }
 
   edit( id, payload ){
-    axiosInstance.patch('/userdetails/' + this.props.udId + '/refsActive/' + id, payload)
+    // Use top-level /refs/:id endpoint (PATCH for partial update)
+    axiosInstance.patch('/refs/' + id, payload)
       .then((response) => {
         this.setState({
           refs: this.state.refs.map(ref => ref.id === id ? response.data : ref)

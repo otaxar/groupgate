@@ -449,4 +449,92 @@ describe('Authentication and ACL Tests', function() {
         });
     });
   });
+
+  describe('Reference Profile ACL', function() {
+    let userARefId = null;
+    let userBRefId = null;
+
+    before('Create refs for User A and User B', function(done) {
+      // Create ref for User A
+      request(app)
+        .post('/api/userdetails/' + userAUdId + '/refsActive')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({ provider: 'LinkedIn', url: 'https://linkedin.com/in/usera' })
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect([200, 201]).to.include(res.status);
+          userARefId = res.body.id;
+          console.log('Created ref for User A:', userARefId);
+          // Create ref for User B
+          request(app)
+            .post('/api/userdetails/' + userBUdId + '/refsActive')
+            .set('Authorization', 'Bearer ' + userBToken)
+            .send({ provider: 'Git', url: 'https://github.com/userb' })
+            .end(function(err, res) {
+              if (err) return done(err);
+              expect([200, 201]).to.include(res.status);
+              userBRefId = res.body.id;
+              console.log('Created ref for User B:', userBRefId);
+              done();
+            });
+        });
+    });
+
+    it('User A can update their own ref via PATCH /refs/:id', function(done) {
+      request(app)
+        .patch('/api/refs/' + userARefId)
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({ provider: 'Git', url: 'https://github.com/usera' })
+        .end(function(err, res) {
+          console.log('PATCH ref response:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          expect(res.body.provider).to.equal('Git');
+          expect(res.body.url).to.equal('https://github.com/usera');
+          // Verify userId is preserved
+          expect(res.body.userId).to.equal(userAId);
+          done();
+        });
+    });
+
+    it('User B cannot update User A ref via PATCH /refs/:id', function(done) {
+      request(app)
+        .patch('/api/refs/' + userARefId)
+        .set('Authorization', 'Bearer ' + userBToken)
+        .send({ provider: 'Hacked', url: 'https://evil.com' })
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect([401, 403]).to.include(res.status);
+          done();
+        });
+    });
+
+    it('User A can update their own ref via PUT /refs/:id (replaceById)', function(done) {
+      request(app)
+        .put('/api/refs/' + userARefId)
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({ provider: 'StackOverflow', url: 'https://stackoverflow.com/users/usera' })
+        .end(function(err, res) {
+          console.log('PUT ref response:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          expect(res.body.provider).to.equal('StackOverflow');
+          expect(res.body.url).to.equal('https://stackoverflow.com/users/usera');
+          expect(res.body.userId).to.equal(userAId);
+          done();
+        });
+    });
+
+    it('User B cannot update User A ref via PUT /refs/:id', function(done) {
+      request(app)
+        .put('/api/refs/' + userARefId)
+        .set('Authorization', 'Bearer ' + userBToken)
+        .send({ provider: 'Hacked', url: 'https://evil.com' })
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect([401, 403]).to.include(res.status);
+          done();
+        });
+    });
+  });
 });
