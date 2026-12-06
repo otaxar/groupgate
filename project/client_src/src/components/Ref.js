@@ -15,7 +15,7 @@ const Ref = (props) => {
   return (
     <Card>
       <Card.Content>
-        <Image src={selectIcon(props.provider)} size='mini' floated='left' />
+        <Image src={selectIcon(props.provider, props.url)} size='mini' floated='left' />
         
         {showButtons ? (
           <div style={{float: 'right'}}>
@@ -32,7 +32,7 @@ const Ref = (props) => {
               index={props.index}
               size={'mini'}
               subject={'reference'}
-              icon={selectIcon(props.provider)}
+              icon={selectIcon(props.provider, props.url)}
               name={props.provider}
               label1={'URL: '}
               item1={props.url}
@@ -54,17 +54,32 @@ const Ref = (props) => {
   );
 };
 
-function selectIcon(provider) {
+function selectIcon(provider, url) {
+  // Detect icon based on URL domain (most reliable)
+  const urlLower = (url || '').toLowerCase();
+  if (urlLower.includes('github.com') || urlLower.includes('github.io') || urlLower.includes('gitlab.com') || urlLower.includes('bitbucket.org')) {
+    return git_img;
+  }
+  if (urlLower.includes('linkedin.com')) {
+    return li_img;
+  }
+  if (urlLower.includes('stackoverflow.com') || urlLower.includes('stackexchange.com')) {
+    return stackflow_img;
+  }
+  if (urlLower.includes('hackerrank.com')) {
+    return hrank_img;
+  }
+  // Fallback to provider-based detection
   switch(provider) {
     case 'LinkedIn':
       return li_img;
-    case 'Git':           
+    case 'Git':
       return git_img;
-    case 'StackOverflow': 
+    case 'StackOverflow':
       return stackflow_img;
-    case 'HackerRank':    
+    case 'HackerRank':
       return hrank_img;
-    case 'Other':         
+    case 'Other':
       return other_img;
     default:
       return other_img;
