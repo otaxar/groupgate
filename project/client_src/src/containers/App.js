@@ -94,12 +94,9 @@ class App extends Component {
   }
 
   updateBasicInfo(payload) {
-    if (this.state.basicInfo && this.state.basicInfo.udId) {
-      axiosInstance.put('/userdetails/' + this.state.basicInfo.udId, payload)
-        .then((response) => {
-          this.setState({ basicInfo: response.data });
-        })
-        .catch((error) => console.log('Cannot update basicInfo: ', error.response));
+    // Just update local state - the API call was already made by MyProfilePage
+    if (this.state.basicInfo) {
+      this.setState({ basicInfo: payload });
     }
   }
 
