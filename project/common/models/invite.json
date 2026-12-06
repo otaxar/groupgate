@@ -6,33 +6,39 @@
     "validateUpsert": true
   },
   "properties": {
-    "email": {
+    "fromUdId": {
       "type": "string",
       "required": true
     },
-    "status": {
-      "type": "string"
-    },
-    "userdetailId": {
+    "fromName": {
       "type": "string",
       "required": true
     },
-    "userId": {
+    "toUdId": {
+      "type": "string",
+      "required": true
+    },
+    "toName": {
       "type": "string",
       "required": true
     },
     "groupId": {
       "type": "string",
       "required": true
+    },
+    "groupName": {
+      "type": "string"
+    },
+    "course": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "required": true
     }
   },
   "validations": [],
   "relations": {
-    "userdetail": {
-      "type": "belongsTo",
-      "model": "userdetail",
-      "foreignKey": "userdetailId"
-    },
     "group": {
       "type": "belongsTo",
       "model": "group",
@@ -43,25 +49,25 @@
     {
       "accessType": "*",
       "principalType": "ROLE",
-      "principalId": "$everyone",
+      "principalId": "",
       "permission": "DENY"
     },
     {
       "accessType": "READ",
       "principalType": "ROLE",
-      "principalId": "$authenticated",
+      "principalId": "",
       "permission": "ALLOW"
     },
     {
       "accessType": "WRITE",
       "principalType": "ROLE",
-      "principalId": "$owner",
+      "principalId": "",
       "permission": "ALLOW"
     },
     {
       "accessType": "EXECUTE",
       "principalType": "ROLE",
-      "principalId": "$authenticated",
+      "principalId": "",
       "permission": "ALLOW",
       "property": "create"
     }
