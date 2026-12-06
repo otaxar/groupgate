@@ -36,14 +36,14 @@ class OtherUsersPage extends Component {
                   <User
                     key={user.id}
                     index={user.id}
+                    recordId={user.id}
                     udId={this.state.udId}
                     userId={this.state.userId}
                     basicInfo={this.state.basicInfo}
                     username={user.username}
+                    aboutMe={user.aboutMe}
                     totalRating={user.totalRating}
                     numOfVotes={user.numOfVotes}
-                    rButtons={true}
-                    buttons={false}
                   />
                 ))}
             </Grid.Column>

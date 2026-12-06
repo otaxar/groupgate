@@ -1,7 +1,8 @@
 import React, { Component } from 'react';
-import { Card, Grid, Label, Button, Image, Icon, Modal, Popup } from 'semantic-ui-react';
+import { Card, Image, Icon } from 'semantic-ui-react';
 import user_img from '../assets/user.png';
-import ModalRate from './modals/ModalRate';
+import ModalUserDetails from './modals/ModalUserDetails';
+import ModalInvite from './modals/ModalInvite';
 import axiosInstance from '../lib/axiosInstance';
 
 class User extends Component {
@@ -9,152 +10,134 @@ class User extends Component {
     super(props);
     this.state = {
       ratings: [],
-      skillsOK: false,
-      commOK: false,
-      timeOK: false,
-      activeOK: false,
-      openConfModal: false,
+      totalAvg: 0,
+      skillsAvg: 0,
+      commAvg: 0,
+      timeAvg: 0,
+      activeAvg: 0
     };
-    this.valSkills = this.valSkills.bind(this);
-    this.valComm = this.valComm.bind(this);
-    this.valTime = this.valTime.bind(this);
-    this.valActive = this.valActive.bind(this);
-    this.resetOKs = this.resetOKs.bind(this);
-    this.rate = this.rate.bind(this);
+    this.invite = this.invite.bind(this);
   }
 
   componentDidMount() {
-    if (this.props.index) {
-      var tmp = [];
-      axiosInstance.get('/userdetails/' + this.props.index + '/ratings')
-        .then((response) => {
-          response.data.map((rating) => {
-            tmp.push({
-              udId: rating.userdetailId,
-              username: rating.username,
-              skills: rating.skills,
-              comm: rating.comm,
-              time: rating.time,
-              active: rating.active,
-              avg: rating.avg
-            });
-          });
-          this.setState({ ratings: tmp });
-        })
-        .catch((error) => console.log('Get ratings err: ', error.response));
-    }
+    axiosInstance.get('/userdetails/' + this.props.index + '/ratings')
+      .then(response => {
+        this.setState({ ratings: response.data });
+      })
+      .catch((error) => console.log('Get ratings err: ', error.response));
   }
 
-  close = () => { this.setState({ openConfModal: false }); };
-
-  valSkills(ratings) {
-    let negCt = 0;
-    let usrsLeft = ratings.length;
-    for (let i = 0; i < ratings.length; i++) {
-      if (ratings[i].skills < 0) ++negCt;
-      else usrsLeft--;
+  getTotal = () => {
+    let tAvg = 0;
+    if (this.state.ratings.length > 0) {
+      for (let i = 0; i < this.state.ratings.length; i++) {
+        tAvg += this.state.ratings[i].avg;
+      }
+      tAvg /= this.state.ratings.length;
     }
-    if (negCt === 0 && usrsLeft === 0) this.setState({ skillsOK: true });
-  }
+    return tAvg.toFixed(1);
+  };
 
-  valComm(ratings) {
-    let negCt = 0;
-    for (let i = 0; i < ratings.length; i++) {
-      if (ratings[i].comm < 0) ++negCt;
+  getSkillsAvg = () => {
+    let sAvg = 0;
+    if (this.state.ratings.length > 0) {
+      for (let i = 0; i < this.state.ratings.length; i++) {
+        sAvg += this.state.ratings[i].skills;
+      }
+      sAvg /= this.state.ratings.length;
     }
-    if (negCt === 0) this.setState({ commOK: true });
-  }
+    return sAvg.toFixed(1);
+  };
 
-  valTime(ratings) {
-    let negCt = 0;
-    for (let i = 0; i < ratings.length; i++) {
-      if (ratings[i].time < 0) ++negCt;
+  getCommAvg = () => {
+    let cAvg = 0;
+    if (this.state.ratings.length > 0) {
+      for (let i = 0; i < this.state.ratings.length; i++) {
+        cAvg += this.state.ratings[i].comm;
+      }
+      cAvg /= this.state.ratings.length;
     }
-    if (negCt === 0) this.setState({ timeOK: true });
-  }
+    return cAvg.toFixed(1);
+  };
 
-  valActive(ratings) {
-    let negCt = 0;
-    for (let i = 0; i < ratings.length; i++) {
-      if (ratings[i].active < 0) ++negCt;
+  getTimeAvg = () => {
+    let tmAvg = 0;
+    if (this.state.ratings.length > 0) {
+      for (let i = 0; i < this.state.ratings.length; i++) {
+        tmAvg += this.state.ratings[i].time;
+      }
+      tmAvg /= this.state.ratings.length;
     }
-    if (negCt === 0) this.setState({ activeOK: true });
-  }
+    return tmAvg.toFixed(1);
+  };
 
-  resetOKs() {
-    this.setState({ skillsOK: false, commOK: false, timeOK: false, activeOK: false });
-  }
-
-  rate(ratings) {
-    for (let i = 0; i < ratings.length; i++) {
-      let payload = {
-        userdetailId: ratings[i].udId,
-        skills: ratings[i].skills,
-        comm: ratings[i].comm,
-        time: ratings[i].time,
-        active: ratings[i].active,
-        avg: (ratings[i].skills + ratings[i].comm + ratings[i].time + ratings[i].active) / 4
-      };
-      axiosInstance.post('/ratings', payload)
-        .then((response) => { console.log('Rating created: ', response.data); })
-        .catch((error) => console.log('Cannot create rating: ', error.response));
+  getActiveAvg = () => {
+    let aAvg = 0;
+    if (this.state.ratings.length > 0) {
+      for (let i = 0; i < this.state.ratings.length; i++) {
+        aAvg += this.state.ratings[i].active;
+      }
+      aAvg /= this.state.ratings.length;
     }
-    this.setState({ openConfModal: true });
+    return aAvg.toFixed(1);
+  };
+
+  invite(data) {
+    let payload = {
+      fromUdId: this.props.udId,
+      fromName: this.props.basicInfo ? this.props.basicInfo.username : '',
+      toUdId: this.props.recordId,
+      toName: this.props.username,
+      groupId: data.groupId,
+      groupName: data.groupName,
+      course: data.course,
+      status: 'Pending'
+    };
+    axiosInstance.post('/invites', payload)
+      .then(response => {})
+      .catch((error) => console.log('Cannot create invite: ', error.response));
   }
 
   render() {
+    const { username, aboutMe } = this.props;
+
     return (
       <Card>
         <Card.Content>
           <Image src={user_img} size='mini' floated='left' />
+
           <Card.Header>
-            {this.props.username}
+            { username } {"  "}
           </Card.Header>
-          Rating: {this.props.totalRating} % | {this.props.numOfVotes} ratings
+          ( { this.getTotal() } % | { this.state.ratings.length } ratings )
         </Card.Content>
-        {this.props.rButtons ? (
-          <Card.Content>
-            <ModalRate
-              groupName={this.props.name}
-              course={this.props.course}
-              ratings={this.state.ratings}
-              valSkills={this.valSkills}
-              skillsOK={this.state.skillsOK}
-              valComm={this.valComm}
-              commOK={this.state.commOK}
-              valTime={this.valTime}
-              timeOK={this.state.timeOK}
-              valActive={this.valActive}
-              activeOK={this.state.activeOK}
-              resetOKs={this.resetOKs}
-              rate={this.rate}
-            />
-          </Card.Content>
-        ) : (
-          <div></div>
-        )}
-        <Modal
-          size='tiny'
-          dimmer={'blurring'}
-          open={this.state.openConfModal}
-          onClose={this.close}
-        >
-          <Modal.Content>
-            <Card.Group itemsPerRow={1}>
-              <Card>
-                <Card.Content>
-                  <Card.Header>
-                    <Icon name='checkmark' color='green' />
-                    Your ratings for {this.props.name} have been submitted.
-                  </Card.Header>
-                </Card.Content>
-              </Card>
-            </Card.Group>
-          </Modal.Content>
-          <Modal.Actions>
-            <Button color='green' onClick={this.close}>Close</Button>
-          </Modal.Actions>
-        </Modal>
+        <Card.Content>
+          { aboutMe }
+        </Card.Content>
+        <Card.Content>
+          <ModalInvite
+            udId={this.props.udId}
+            toUsername={username}
+            totalRating={this.getTotal()}
+            numOfVotes={this.state.ratings.length}
+            recordId={this.props.index}
+            basicInfo={this.props.basicInfo}
+            invite={this.invite}
+          />
+
+          <ModalUserDetails
+            udId={this.props.index}
+            username={this.props.username}
+            aboutMe={aboutMe}
+            totalRating={this.getTotal()}
+            numOfVotes={this.state.ratings.length}
+            skillsAvg={this.getSkillsAvg()}
+            commAvg={this.getCommAvg()}
+            timeAvg={this.getTimeAvg()}
+            activeAvg={this.getActiveAvg()}
+          />
+
+        </Card.Content>
       </Card>
     );
   }
