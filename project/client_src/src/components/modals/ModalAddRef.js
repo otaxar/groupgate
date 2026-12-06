@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Modal, Dropdown, Button, Form, Card, Grid } from 'semantic-ui-react';
+import { Modal, Button, Form, Card, Grid } from 'semantic-ui-react';
 import InlineError from "../messages/InlineError";
 
 // Correction of the default Modal formatting bug
@@ -11,12 +11,13 @@ const inlineStyle = {
   }
 };
 
-const options = [
-  { key: 'linkedin', text: 'LinkedIn', value: 'LinkedIn' },
-  { key: 'git', text: 'Git', value: 'Git' },
-  { key: 'stackoverflow', text: 'StackOverflow', value: 'StackOverflow' },
-  { key: 'hackerrank', text: 'HackerRank', value: 'HackerRank' },
-  { key: 'other', text: 'Other', value: 'Other' },
+const providerOptions = [
+  { value: '', text: 'Select Provider' },
+  { value: 'LinkedIn', text: 'LinkedIn' },
+  { value: 'Git', text: 'Git' },
+  { value: 'StackOverflow', text: 'StackOverflow' },
+  { value: 'HackerRank', text: 'HackerRank' },
+  { value: 'Other', text: 'Other' },
 ];
 
 class ModalAddRef extends Component {
@@ -104,9 +105,9 @@ class ModalAddRef extends Component {
     }
   };
 
-  handleDropdownChange = (e, { value }) => {
-    this.setState({ provider: value });
-    if (value) this.setState({ providerOK: true });
+  handleProviderChange = (e) => {
+    this.setState({ provider: e.target.value });
+    if (e.target.value) this.setState({ providerOK: true });
   };
 
   render() {
@@ -132,16 +133,19 @@ class ModalAddRef extends Component {
                         <Grid.Row>
                           <Grid.Column width={16}>
                             <Form.Field error={!!errors.provider}>
-                              <Dropdown
-                                placeholder='Select Provider'
-                                options={options}
-                                selection
-                                fluid
-                                search
-                                value={this.state.provider}
-                                onChange={this.handleDropdownChange}
-                                direction='downward'
-                              />
+                              <Form.Field control='select' fluid>
+                                <select
+                                  className='ui dropdown'
+                                  value={this.state.provider}
+                                  onChange={this.handleProviderChange}
+                                >
+                                  {providerOptions.map(opt => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.text}
+                                    </option>
+                                  ))}
+                                </select>
+                              </Form.Field>
                               {errors.provider && <InlineError text={errors.provider} />}
                             </Form.Field>
                           </Grid.Column>
