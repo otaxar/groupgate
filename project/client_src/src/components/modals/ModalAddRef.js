@@ -136,8 +136,11 @@ class ModalAddRef extends Component {
                                 placeholder='Select Provider'
                                 options={options}
                                 selection
+                                fluid
+                                search
                                 value={this.state.provider}
                                 onChange={this.handleDropdownChange}
+                                direction='downward'
                               />
                               {errors.provider && <InlineError text={errors.provider} />}
                             </Form.Field>
