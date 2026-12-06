@@ -76,6 +76,8 @@ class ModalAddGroup extends Component {
       dimmer,
       open: true,
       errors: {},
+      nameOK: !!this.props.name,
+      statusOK: !!this.props.status,
     });
   };
 
