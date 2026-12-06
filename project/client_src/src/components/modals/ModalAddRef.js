@@ -98,7 +98,8 @@ class ModalAddRef extends Component {
             <Card>
               <Card.Content>
                 <Card.Description>
-                     <Form.Field error={!!errors.provider} control='select' fluid>
+                     <Form.Field error={!!errors.provider}>
+                       <label>Reference Provider</label>
                        <select
                          className='ui dropdown'
                          value={data.provider}
