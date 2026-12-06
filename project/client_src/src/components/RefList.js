@@ -14,6 +14,7 @@ class RefList extends Component{
 
     this.add = this.add.bind(this);
     this.delete = this.delete.bind(this);
+    this.edit = this.edit.bind(this);
     this.eachRef = this.eachRef.bind(this);
   }
 
@@ -43,15 +44,27 @@ class RefList extends Component{
       .catch((error) => console.log('Delete error: ', error.response));
   }
 
+  edit( id, payload ){
+    axiosInstance.patch('/userdetails/' + this.props.udId + '/refsActive/' + id, payload)
+      .then((response) => {
+        this.setState({
+          refs: this.state.refs.map(ref => ref.id === id ? response.data : ref)
+        });
+      })
+      .catch((error) => console.log('Cannot update: ', error.response));
+  }
+
   eachRef(ref, i) {
     return (
       <Ref key={i}
         index={ref.id}
+        udId={this.props.udId}
         provider={ref.provider}
         url={ref.url}
         recordId={ref.id}
         edit={this.props.edit}
         delete={this.delete}
+        update={this.edit}
       />
     )
   }
