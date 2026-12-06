@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import { Card, Grid, Label, Button, Image, Icon, Modal, Popup } from 'semantic-ui-react';
+import user_img from '../assets/user.png';
 import ModalRate from './modals/ModalRate';
 import axiosInstance from '../lib/axiosInstance';
 
@@ -105,6 +106,7 @@ class User extends Component {
     return (
       <Card>
         <Card.Content>
+          <Image src={user_img} size='mini' floated='left' />
           <Card.Header>
             {this.props.username}
           </Card.Header>

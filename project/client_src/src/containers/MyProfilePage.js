@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import { Card, Grid, Button, Label, Image, Icon, Form, Segment, Message } from 'semantic-ui-react';
+import user_img from '../assets/user.png';
 import CourseList from '../components/CourseList';
 import RefList from '../components/RefList';
 import ModalUserDetails from '../components/modals/ModalUserDetails';
@@ -217,13 +218,24 @@ class MyProfilePage extends Component {
                     </Form>
                   ) : (
                     <div>
-                      <Card.Header>{basicInfo.username}</Card.Header>
-                      <Card.Meta>Email: {basicInfo.email}</Card.Meta>
-                      <Card.Description>{basicInfo.aboutMe}</Card.Description>
-                      <Card.Meta>Rating: {basicInfo.totalRating}% | {basicInfo.numOfVotes} votes</Card.Meta>
-                      <Button basic color='blue' onClick={this.enableEditing}>
-                        <Icon name='pencil' /> Edit
-                      </Button>
+                      <Card fluid>
+                        <Card.Content>
+                          <Image src={user_img} size='mini' floated='left' />
+                          <Card.Header>
+                            <h1>{basicInfo.username}</h1>
+                          </Card.Header>
+                          <Card.Meta>Email: {basicInfo.email}</Card.Meta>
+                        </Card.Content>
+                        <Card.Content>
+                          <span> <b>About Me:</b> {basicInfo.aboutMe} </span>
+                        </Card.Content>
+                        <Card.Content>
+                          <Card.Meta>Rating: {basicInfo.totalRating}% | {basicInfo.numOfVotes} votes</Card.Meta>
+                          <Button basic color='blue' onClick={this.enableEditing}>
+                            <Icon name='pencil' /> Edit
+                          </Button>
+                        </Card.Content>
+                      </Card>
                     </div>
                   )}
                 </Card.Content>
