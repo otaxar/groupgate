@@ -52,21 +52,37 @@ class InvitationsPage extends Component {
     this.setState({ selectedInvite: null, openCancelModal: false });
   };
 
-  acceptInvite = (id) => {
-    var payload = { status: 'accepted' };
-    axiosInstance.patch('/invites/' + id, payload)
+  acceptInvite = (invite) => {
+    var payload = { status: 'Accepted' };
+    axiosInstance.patch('/invites/' + invite.id, payload)
       .then(() => {
-        var newReceived = this.state.receivedInvites.map(inv => inv.id === id ? { ...inv, status: 'accepted' } : inv);
+        // Create member record so user joins the group
+        var memberPayload = {
+          groupId: invite.groupId,
+          userdetailId: this.props.udId,
+          username: this.props.basicInfo ? this.props.basicInfo.username : '',
+          role: 'Member',
+          rLock: false
+        };
+        axiosInstance.post('/members', memberPayload)
+          .then(() => console.log('Member added'))
+          .catch((error) => console.log('Cannot add member: ', error.response));
+        
+        var newReceived = this.state.receivedInvites.map(inv => 
+          inv.id === invite.id ? { ...inv, status: 'Accepted' } : inv
+        );
         this.setState({ receivedInvites: newReceived, openAnswerModal: false });
       })
       .catch((error) => console.log('Cannot accept invite: ', error.response));
   };
 
-  declineInvite = (id) => {
-    var payload = { status: 'declined' };
-    axiosInstance.patch('/invites/' + id, payload)
+  declineInvite = (invite) => {
+    var payload = { status: 'Declined' };
+    axiosInstance.patch('/invites/' + invite.id, payload)
       .then(() => {
-        var newReceived = this.state.receivedInvites.map(inv => inv.id === id ? { ...inv, status: 'declined' } : inv);
+        var newReceived = this.state.receivedInvites.map(inv => 
+          inv.id === invite.id ? { ...inv, status: 'Declined' } : inv
+        );
         this.setState({ receivedInvites: newReceived, openAnswerModal: false });
       })
       .catch((error) => console.log('Cannot decline invite: ', error.response));
