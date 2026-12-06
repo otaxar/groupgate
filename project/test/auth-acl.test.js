@@ -391,27 +391,57 @@ describe('Authentication and ACL Tests', function() {
         });
     });
 
-    it('User A can update their own userdetail', function(done) {
-      // Update userdetail for User A
+    it('User A can update their own userdetail via PUT (replaceById)', function(done) {
+      // Test PUT /api/userdetails/:id with only username and aboutMe (no id, no userId in body)
+      // This simulates what Safari sends
       request(app)
-        .patch('/api/userdetails/' + userAUdId)
+        .put('/api/userdetails/' + userAUdId)
         .set('Authorization', 'Bearer ' + userAToken)
-        .send({aboutMe: 'Updated about me from test'})
+        .send({username: 'Updated User A', aboutMe: 'New bio from PUT test'})
         .end(function(err, res) {
-          console.log('Update userdetail response:', res.status, JSON.stringify(res.body));
+          console.log('PUT userdetail response:', res.status, JSON.stringify(res.body));
           if (err) return done(err);
           expect(res.status).to.equal(200);
-          expect(res.body.aboutMe).to.equal('Updated about me from test');
+          expect(res.body.username).to.equal('Updated User A');
+          expect(res.body.aboutMe).to.equal('New bio from PUT test');
+          // Verify userId is preserved
+          expect(res.body.userId).to.equal(userAId);
           done();
         });
     });
 
-    it('User B cannot update User A userdetail', function(done) {
-      // Try to update User A's userdetail as User B
+    it('User B cannot update User A userdetail via PUT', function(done) {
+      request(app)
+        .put('/api/userdetails/' + userAUdId)
+        .set('Authorization', 'Bearer ' + userBToken)
+        .send({username: 'Hacked', aboutMe: 'Hacked bio'})
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect([401, 403]).to.include(res.status);
+          done();
+        });
+    });
+
+    it('User A can update their own userdetail via PATCH (prototype.patchAttributes)', function(done) {
+      request(app)
+        .patch('/api/userdetails/' + userAUdId)
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({aboutMe: 'Updated via PATCH'})
+        .end(function(err, res) {
+          console.log('PATCH userdetail response:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          expect(res.body.aboutMe).to.equal('Updated via PATCH');
+          expect(res.body.userId).to.equal(userAId);
+          done();
+        });
+    });
+
+    it('User B cannot update User A userdetail via PATCH', function(done) {
       request(app)
         .patch('/api/userdetails/' + userAUdId)
         .set('Authorization', 'Bearer ' + userBToken)
-        .send({aboutMe: 'Hacked about me'})
+        .send({aboutMe: 'Hacked via PATCH'})
         .end(function(err, res) {
           if (err) return done(err);
           expect([401, 403]).to.include(res.status);
