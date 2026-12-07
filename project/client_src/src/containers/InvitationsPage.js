@@ -60,7 +60,7 @@ class InvitationsPage extends Component {
         var memberPayload = {
           groupId: invite.groupId,
           userdetailId: this.props.udId,
-          username: this.props.basicInfo ? this.props.basicInfo.username : '',
+          username: (this.props.basicInfo && this.props.basicInfo.username) || '',
           role: 'Member',
           rLock: false
         };
@@ -117,7 +117,7 @@ class InvitationsPage extends Component {
                     <Card.Header>Invitation to {invite.toUsername}</Card.Header>
                     <Card.Meta>Group: {invite.groupName} | Course: {invite.courseName}</Card.Meta>
                     <Card.Description>Status: {invite.status}</Card.Description>
-                    {invite.status === 'pending' && (
+                    {invite.status && invite.status.toLowerCase() === 'pending' && (
                       <Button basic color='red' onClick={() => this.openCancelModal(invite)}>
                         <Icon name='close' /> Cancel
                       </Button>
@@ -134,12 +134,12 @@ class InvitationsPage extends Component {
                     <Card.Header>Invitation from {invite.fromUsername}</Card.Header>
                     <Card.Meta>Group: {invite.groupName} | Course: {invite.courseName}</Card.Meta>
                     <Card.Description>Status: {invite.status}</Card.Description>
-                    {invite.status === 'pending' && (
+                    {invite.status && invite.status.toLowerCase() === 'pending' && (
                       <div>
-                        <Button basic color='green' onClick={() => this.acceptInvite(invite.id)}>
+                        <Button basic color='green' onClick={() => this.acceptInvite(invite)}>
                           <Icon name='checkmark' /> Accept
                         </Button>
-                        <Button basic color='red' onClick={() => this.declineInvite(invite.id)}>
+                        <Button basic color='red' onClick={() => this.declineInvite(invite)}>
                           <Icon name='close' /> Decline
                         </Button>
                       </div>
