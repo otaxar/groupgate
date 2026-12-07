@@ -198,7 +198,7 @@ class Group extends Component {
               <a target='_blank' href={' ' + this.props.git}>{this.props.git} </a>
             </Grid.Column>
           </Grid>
-          Admin: <Label basic horizontal>{this.props.owner || this.props.currName}</Label> <br />
+          Admin: <Label basic horizontal>{this.props.owner}</Label> <br />
           Members: {this.state.groupMembers.map((member) => (
             <Label basic horizontal key={member.id}> {member.username}</Label>
           ))}

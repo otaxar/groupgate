@@ -264,13 +264,14 @@ describe('Authentication and ACL Tests', function() {
 
   describe('Authenticated User A - Update/Delete Own Records', function() {
     let groupA = null;
+    let groupForUserB = null;
     let courseA = null;
 
     before('Create records for User A', function(done) {
       request(app)
         .post('/api/groups')
         .set('Authorization', 'Bearer ' + userAToken)
-        .send({name: 'User A Group'})
+        .send({name: 'User A Group', status: 'Open'})
         .end(function(err, res) {
           if (err) return done(err);
           console.log('Before hook - Create group:', res.status, JSON.stringify(res.body));
@@ -285,6 +286,19 @@ describe('Authentication and ACL Tests', function() {
               courseA = res.body;
               done();
             });
+        });
+    });
+
+    before('Create group for User B permission tests', function(done) {
+      request(app)
+        .post('/api/groups')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({name: 'User A Group for User B Test', status: 'Open'})
+        .end(function(err, res) {
+          if (err) return done(err);
+          groupForUserB = res.body;
+          console.log('Created groupForUserB:', groupForUserB);
+          done();
         });
     });
 
@@ -315,7 +329,7 @@ describe('Authentication and ACL Tests', function() {
 
     it('User B cannot update User A group', function(done) {
       request(app)
-        .patch('/api/groups/' + groupA.id)
+        .patch('/api/groups/' + groupForUserB.id)
         .set('Authorization', 'Bearer ' + userBToken)
         .send({name: 'Hacked Group'})
         .end(function(err, res) {
@@ -327,7 +341,7 @@ describe('Authentication and ACL Tests', function() {
 
     it('User B cannot delete User A group', function(done) {
       request(app)
-        .del('/api/groups/' + groupA.id)
+        .del('/api/groups/' + groupForUserB.id)
         .set('Authorization', 'Bearer ' + userBToken)
         .end(function(err, res) {
           if (err) return done(err);

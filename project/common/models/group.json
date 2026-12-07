@@ -14,18 +14,44 @@
       "type": "string"
     },
     "owner": {
-      "type": "string"
+      "type": "string",
+      "required": false
     },
     "userId": {
       "type": "string",
       "required": true
+    },
+    "descr": {
+      "type": "string"
+    },
+    "course": {
+      "type": "string"
+    },
+    "rLock": {
+      "type": "boolean"
+    },
+    "url": {
+      "type": "string"
+    },
+    "git": {
+      "type": "string"
     }
   },
   "validations": [],
   "relations": {
+    "userdetails": {
+      "type": "hasAndBelongsToMany",
+      "model": "userdetail",
+      "foreignKey": "userdetailId"
+    },
     "members": {
       "type": "hasMany",
       "model": "member",
+      "foreignKey": "groupId"
+    },
+    "invites": {
+      "type": "hasMany",
+      "model": "invite",
       "foreignKey": "groupId"
     }
   },
@@ -54,6 +80,13 @@
       "principalId": "$authenticated",
       "permission": "ALLOW",
       "property": "create"
+    },
+    {
+      "accessType": "EXECUTE",
+      "principalType": "ROLE",
+      "principalId": "$authenticated",
+      "permission": "ALLOW",
+      "property": "find"
     }
   ],
   "ownerKey": "userId",
