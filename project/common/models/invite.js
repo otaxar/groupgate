@@ -6,35 +6,43 @@ module.exports = function(Invite) {
     if (!token) return next(new Error('Authentication required'));
 
     const userId = String(token.userId);
+    
+    // Get the userdetailId for the current user
+    const Userdetail = Invite.app.models.userdetail;
+    Userdetail.findOne({where: {userId: userId}}, function(err, ud) {
+      if (err) return next(err);
+      const currentUdId = ud ? String(ud.id) : null;
 
-    if (ctx.isNewInstance) {
-      // Set the owner (sender) from the access token
-      ctx.instance.userId = userId;
-      // Also set fromUdId from the token for consistency
-      if (!ctx.instance.fromUdId) {
-        const Userdetail = Invite.app.models.userdetail;
-        Userdetail.findOne({where: {userId: userId}}, function(err, ud) {
+      if (ctx.isNewInstance) {
+        // Set the owner (sender) from the access token
+        ctx.instance.userId = userId;
+        // Also set fromUdId from the token for consistency
+        if (!ctx.instance.fromUdId && currentUdId) {
+          ctx.instance.fromUdId = currentUdId;
+        }
+        next();
+      } else {
+        // On update, verify the user is either sender or recipient
+        Invite.findById(ctx.where.id, function(err, invite) {
           if (err) return next(err);
-          if (ud) ctx.instance.fromUdId = ud.id;
+          if (!invite) return next(new Error('Invite not found'));
+          
+          // Check if current user is sender (fromUdId) or recipient (toUdId)
+          // Use userdetailId for comparison
+          const isSender = currentUdId && String(invite.fromUdId) === currentUdId;
+          const isRecipient = currentUdId && String(invite.toUdId) === currentUdId;
+          
+          if (!isSender && !isRecipient) {
+            return next(new Error('Forbidden: not your invite'));
+          }
+          
+          // Preserve ownership fields
+          delete ctx.data.userId;
+          delete ctx.data.fromUdId;
+          delete ctx.data.toUdId;
           next();
         });
-      } else {
-        next();
       }
-    } else {
-      // On update, verify the user is either sender or recipient
-      Invite.findById(ctx.where.id, function(err, invite) {
-        if (err) return next(err);
-        if (!invite) return next(new Error('Invite not found'));
-        if (String(invite.fromUdId) !== userId && String(invite.toUdId) !== userId) {
-          return next(new Error('Forbidden: not your invite'));
-        }
-        // Preserve ownership fields
-        delete ctx.data.userId;
-        delete ctx.data.fromUdId;
-        delete ctx.data.toUdId;
-        next();
-      });
-    }
+    });
   });
 };

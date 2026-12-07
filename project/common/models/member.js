@@ -1,4 +1,4 @@
-'use strict';
+"use strict";
 
 module.exports = function(Member) {
   Member.observe('before save', function(ctx, next) {
@@ -9,12 +9,17 @@ module.exports = function(Member) {
 
     if (ctx.isNewInstance) {
       ctx.instance.userId = userId;
-      const Userdetail = Member.app.models.userdetail;
-      Userdetail.findOne({where: {userId: userId}}, function(err, ud) {
-        if (err) return next(err);
-        if (ud) ctx.instance.userdetailId = ud.id;
+      // Only auto-set userdetailId if not already provided
+      if (!ctx.instance.userdetailId) {
+        const Userdetail = Member.app.models.userdetail;
+        Userdetail.findOne({where: {userId: userId}}, function(err, ud) {
+          if (err) return next(err);
+          if (ud) ctx.instance.userdetailId = ud.id;
+          next();
+        });
+      } else {
         next();
-      });
+      }
     } else {
       Member.findById(ctx.where.id, function(err, member) {
         if (err) return next(err);

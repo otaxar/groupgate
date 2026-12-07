@@ -537,4 +537,121 @@ describe('Authentication and ACL Tests', function() {
         });
     });
   });
+
+  describe('Invitation Accept Flow', function() {
+    let userAInviteId = null;
+    let userAGroupId = null;
+
+    before('Create invite from User A to User B', function(done) {
+      // User A invites User B to their group
+      // First create a group for User A
+      request(app)
+        .post('/api/groups')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({name: 'Test Group for Invite', status: 'Open', course: 'Test Course'})
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect([200, 201]).to.include(res.status);
+          userAGroupId = res.body.id;
+          console.log('Created group:', userAGroupId);
+          
+          // Now create invite from User A to User B
+          request(app)
+            .post('/api/invites')
+            .set('Authorization', 'Bearer ' + userAToken)
+            .send({
+              fromUdId: userAUdId,
+              fromName: 'User A',
+              toUdId: userBUdId,
+              toName: 'User B',
+              groupId: userAGroupId,
+              groupName: 'Test Group for Invite',
+              course: 'Test Course',
+              status: 'Pending'
+            })
+            .end(function(err, res) {
+              if (err) return done(err);
+              expect([200, 201]).to.include(res.status);
+              userAInviteId = res.body.id;
+              console.log('Created invite:', userAInviteId);
+              done();
+            });
+        });
+    });
+
+    it('User B can accept invite (PATCH /invites/:id + POST /members)', function(done) {
+      request(app)
+        .patch('/api/invites/' + userAInviteId)
+        .set('Authorization', 'Bearer ' + userBToken)
+        .send({ status: 'Accepted' })
+        .end(function(err, res) {
+          console.log('Accept invite response:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          expect(res.body.status).to.equal('Accepted');
+          
+          // Now create member record (as frontend does)
+          var memberPayload = {
+            groupId: userAGroupId,
+            userdetailId: userBUdId,
+            username: 'User B',
+            role: 'Member',
+            rLock: false
+          };
+          request(app)
+            .post('/api/members')
+            .set('Authorization', 'Bearer ' + userBToken)
+            .send(memberPayload)
+            .end(function(err, res) {
+              console.log('Create member response:', res.status, JSON.stringify(res.body));
+              if (err) return done(err);
+              expect(res.status).to.equal(200);
+              expect(res.body.userdetailId).to.equal(userBUdId);
+              expect(res.body.role).to.equal('Member');
+              done();
+            });
+        });
+    });
+
+    it('User B can decline invite', function(done) {
+      // Create another invite for decline test
+      request(app)
+        .post('/api/groups')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({name: 'Test Group for Decline', status: 'Open', course: 'Test Course'})
+        .end(function(err, res) {
+          if (err) return done(err);
+          var groupId = res.body.id;
+          
+          request(app)
+            .post('/api/invites')
+            .set('Authorization', 'Bearer ' + userAToken)
+            .send({
+              fromUdId: userAUdId,
+              fromName: 'User A',
+              toUdId: userBUdId,
+              toName: 'User B',
+              groupId: groupId,
+              groupName: 'Test Group for Decline',
+              course: 'Test Course',
+              status: 'Pending'
+            })
+            .end(function(err, res) {
+              if (err) return done(err);
+              var inviteId = res.body.id;
+              
+              request(app)
+                .patch('/api/invites/' + inviteId)
+                .set('Authorization', 'Bearer ' + userBToken)
+                .send({ status: 'Declined' })
+                .end(function(err, res) {
+                  if (err) return done(err);
+                  expect(res.status).to.equal(200);
+                  expect(res.body.status).to.equal('Declined');
+                  done();
+                });
+            });
+        });
+    });
+  });
 });

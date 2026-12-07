@@ -53,6 +53,7 @@ class InvitationsPage extends Component {
   };
 
   acceptInvite = (invite) => {
+    console.log('Accepting invite:', invite);
     var payload = { status: 'Accepted' };
     axiosInstance.patch('/invites/' + invite.id, payload)
       .then(() => {
@@ -64,16 +65,24 @@ class InvitationsPage extends Component {
           role: 'Member',
           rLock: false
         };
+        console.log('Creating member with payload:', memberPayload);
         axiosInstance.post('/members', memberPayload)
-          .then(() => console.log('Member added'))
-          .catch((error) => console.log('Cannot add member: ', error.response));
-        
-        var newReceived = this.state.receivedInvites.map(inv => 
-          inv.id === invite.id ? { ...inv, status: 'Accepted' } : inv
-        );
-        this.setState({ receivedInvites: newReceived, openAnswerModal: false });
+          .then((response) => {
+            console.log('Member created:', response.data);
+            var newReceived = this.state.receivedInvites.map(inv => 
+              inv.id === invite.id ? { ...inv, status: 'Accepted' } : inv
+            );
+            this.setState({ receivedInvites: newReceived, openAnswerModal: false });
+          })
+          .catch((error) => {
+            console.error('Cannot add member: ', error.response ? error.response.data : error);
+            alert('Failed to join group: ' + (error.response ? (error.response.data.error && error.response.data.error.message) || error.message : error.message));
+          });
       })
-      .catch((error) => console.log('Cannot accept invite: ', error.response));
+      .catch((error) => {
+        console.error('Cannot accept invite: ', error.response ? error.response.data : error);
+        alert('Failed to accept invitation: ' + (error.response ? (error.response.data.error && error.response.data.error.message) || error.message : error.message));
+      });
   };
 
   declineInvite = (invite) => {
