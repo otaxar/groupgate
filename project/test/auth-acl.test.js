@@ -668,4 +668,34 @@ describe('Authentication and ACL Tests', function() {
         });
     });
   });
+
+  describe('Group Relation Endpoint Tests', function() {
+    it('User A can create group via /userdetails/:udId/groups', function(done) {
+      request(app)
+        .post('/api/userdetails/' + userAUdId + '/groups')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({name: 'Relation Group', status: 'Open', course: 'Test'})
+        .end(function(err, res) {
+          console.log('Create via relation:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect([200, 201]).to.include(res.status);
+          expect(res.body.userId).to.equal(userAId);
+          expect(res.body.userdetailId).to.equal(userAUdId);
+          done();
+        });
+    });
+
+    it('User A can fetch groups via /userdetails/:udId/groups', function(done) {
+      request(app)
+        .get('/api/userdetails/' + userAUdId + '/groups')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .end(function(err, res) {
+          console.log('Fetch via relation:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          expect(res.body.length).to.be.above(0);
+          done();
+        });
+    });
+  });
 });

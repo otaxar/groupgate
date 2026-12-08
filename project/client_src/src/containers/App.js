@@ -169,6 +169,7 @@ class App extends Component {
             {userId ? (
               <GroupsPage
                 udId={udId}
+                userId={userId}
                 currName={basicInfo ? basicInfo.username : ''}
               />
             ) : (

@@ -21,6 +21,7 @@ class GroupsPage extends Component {                  // TODO: convert to statel
           <div style={HeaderStyle}>Groups w/ Admin rights</div>
            <Divider fitted /><br/>
            <GroupList udId={ this.props.udId  }
+                      userId={this.props.userId}
                       currName={this.props.currName}
                       admin={true}
                       addButton={true}

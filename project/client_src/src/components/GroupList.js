@@ -52,9 +52,17 @@ class GroupList extends Component {
         })
         .catch((error) => console.log('Cannot get courses: ', error.response));
 
-      // GET MY GROUPS (ADMIN) - groups where I am owner
+      // GET MY GROUPS (ADMIN) - groups where I am owner (userId or userdetailId)
       if (this.props.admin) {
-        axiosInstance.get('/userdetails/' + this.props.udId + '/groups')
+        var filter = encodeURIComponent(JSON.stringify({
+          where: {
+            or: [
+              { userId: this.props.userId },
+              { userdetailId: this.props.udId }
+            ]
+          }
+        }));
+        axiosInstance.get('/groups?filter=' + filter)
           .then((response) => {
             this.setState({ groups: response.data });
           })
@@ -131,7 +139,9 @@ class GroupList extends Component {
         git: this.state.groupGit,
         rLock: false
       };
-      axiosInstance.post('/userdetails/' + this.props.udId + '/groups', payload)
+      // Create group via direct endpoint with userId in payload
+      var createPayload = Object.assign({}, payload, { userId: this.props.userId, userdetailId: this.props.udId });
+      axiosInstance.post('/groups', createPayload)
         .then((response) => {
           var newGroups = this.state.groups.concat(response.data);
           this.setState({ groups: newGroups });
@@ -141,7 +151,7 @@ class GroupList extends Component {
   };
 
   deleteGroup = (id) => {
-    axiosInstance.delete('/userdetails/' + this.props.udId + '/groups/' + id)
+    axiosInstance.delete('/groups/' + id)
       .then(() => {
         var newGroups = this.state.groups.filter(group => group.id !== id);
         this.setState({ groups: newGroups });
@@ -150,7 +160,11 @@ class GroupList extends Component {
   };
 
   editGroup = (id, payload) => {
-    axiosInstance.put('/userdetails/' + this.props.udId + '/groups/' + id, payload)
+    // Use direct endpoint, preserve userId/userdetailId
+    var editPayload = Object.assign({}, payload);
+    delete editPayload.userId;
+    delete editPayload.userdetailId;
+    axiosInstance.put('/groups/' + id, editPayload)
       .then((response) => {
         var newGroups = this.state.groups.map(group => group.id === id ? response.data : group);
         this.setState({ groups: newGroups });
