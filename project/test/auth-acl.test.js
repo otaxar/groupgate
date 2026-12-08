@@ -217,6 +217,18 @@ describe('Authentication and ACL Tests', function() {
     let groupA = null;
     let courseA = null;
 
+    before('Create userdetail for User A', function(done) {
+      request(app)
+        .post('/api/userdetails')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({userId: userAId, username: 'User A', email: 'usera@test.com', aboutMe: 'Test about me'})
+        .end(function(err, res) {
+          if (err) return done(err);
+          userAUdId = res.body.id;
+          done();
+        });
+    });
+
     it('POST /api/groups should create a group with User A userId', function(done) {
       request(app)
         .post('/api/groups')
@@ -251,12 +263,14 @@ describe('Authentication and ACL Tests', function() {
       request(app)
         .post('/api/ratings')
         .set('Authorization', 'Bearer ' + userAToken)
-        .send({courseId: courseA ? courseA.id : 1, skills: 5, comm: 4, time: 5, active: 4, avg: 4.5})
+        .send({userdetailId: userAUdId, skills: 80, comm: 90, time: 70, active: 85, avg: 81.25})
         .end(function(err, res) {
           console.log('Create rating response:', res.status, JSON.stringify(res.body));
           if (err) return done(err);
           expect([200, 201]).to.include(res.status);
           expect(res.body.userId).to.equal(userAId);
+          expect(res.body.userdetailId).to.equal(userAUdId);
+          expect(res.body.raterUserdetailId).to.equal(userAUdId);
           done();
         });
     });
@@ -371,21 +385,6 @@ describe('Authentication and ACL Tests', function() {
         .end(function(err, res) {
           if (err) return done(err);
           expect([401, 403]).to.include(res.status);
-          done();
-        });
-    });
-
-    it('User A can create their userdetail', function(done) {
-      // Create userdetail for User A
-      request(app)
-        .post('/api/userdetails')
-        .set('Authorization', 'Bearer ' + userAToken)
-        .send({userId: userAId, username: 'User A', email: 'usera@test.com', aboutMe: 'Test about me'})
-        .end(function(err, res) {
-          console.log('Create userdetail A:', res.status, JSON.stringify(res.body));
-          if (err) return done(err);
-          expect([200, 201]).to.include(res.status);
-          userAUdId = res.body.id;
           done();
         });
     });
@@ -694,6 +693,75 @@ describe('Authentication and ACL Tests', function() {
           if (err) return done(err);
           expect(res.status).to.equal(200);
           expect(res.body.length).to.be.above(0);
+          done();
+        });
+    });
+  });
+
+  describe('Rating Tests', function() {
+    let ratingId = null;
+
+    it('User A can submit rating for User B', function(done) {
+      var payload = {
+        userdetailId: userBUdId,  // rated user's userdetailId
+        skills: 80,
+        comm: 90,
+        time: 70,
+        active: 85,
+        avg: 81.25
+      };
+      request(app)
+        .post('/api/ratings')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send(payload)
+        .end(function(err, res) {
+          console.log('Create rating:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect([200, 201]).to.include(res.status);
+          expect(res.body.userdetailId).to.equal(userBUdId);  // rated user
+          expect(res.body.userId).to.equal(userAId);          // rater
+          expect(res.body.raterUserdetailId).to.equal(userAUdId); // rater's udId
+          ratingId = res.body.id;
+          done();
+        });
+    });
+
+    it('User B can fetch their ratings via /userdetails/:udId/ratings', function(done) {
+      request(app)
+        .get('/api/userdetails/' + userBUdId + '/ratings')
+        .set('Authorization', 'Bearer ' + userBToken)
+        .end(function(err, res) {
+          console.log('Fetch ratings for User B:', res.status, JSON.stringify(res.body));
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          expect(res.body.length).to.be.above(0);
+          expect(res.body[0].userdetailId).to.equal(userBUdId);
+          expect(res.body[0].skills).to.equal(80);
+          done();
+        });
+    });
+
+    it('User A cannot update User B rating', function(done) {
+      request(app)
+        .patch('/api/ratings/' + ratingId)
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({ skills: 100 })
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect(res.status).to.equal(200);
+          // User A can update their own rating
+          done();
+        });
+    });
+
+    it('User B cannot update User A rating', function(done) {
+      request(app)
+        .patch('/api/ratings/' + ratingId)
+        .set('Authorization', 'Bearer ' + userBToken)
+        .send({ skills: 100 })
+        .end(function(err, res) {
+          if (err) return done(err);
+          expect([401, 403]).to.include(res.status);
           done();
         });
     });

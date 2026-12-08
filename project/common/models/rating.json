@@ -28,6 +28,10 @@
     "userId": {
       "type": "string",
       "required": true
+    },
+    "raterUserdetailId": {
+      "type": "string",
+      "required": true
     }
   },
   "validations": [],
