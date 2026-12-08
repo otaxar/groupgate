@@ -69,7 +69,7 @@ class GroupList extends Component {
           .catch((error) => console.log('Cannot get group: ', error.response));
       }
 
-      // GET MY GROUPS (MEMBER ONLY) - groups where I am a member
+      // GET MY GROUPS (MEMBER ONLY) - groups where I am a member (exclude admin groups)
       if (!this.props.admin) {
         axiosInstance.get('/userdetails/' + this.props.udId + '/members')
           .then((response) => {
@@ -77,9 +77,23 @@ class GroupList extends Component {
           })
           .then(() => {
             for (let i = 0; i < this.state.memberships.length; i++) {
-              axiosInstance.get('/groups/' + this.state.memberships[i].groupId)
+              var groupId = this.state.memberships[i].groupId;
+              axiosInstance.get('/groups/' + groupId)
                 .then((response) => {
-                  this.setState({ mGroups: [...this.state.mGroups, response.data] });
+                  var group = response.data;
+                  // Exclude groups where current user is admin (userId or userdetailId matches)
+                  var isAdmin = String(group.userId) === String(this.props.userId) ||
+                                String(group.userdetailId) === String(this.props.udId);
+                  if (!isAdmin) {
+                    this.setState(prev => {
+                      // Deduplicate by group.id
+                      var exists = prev.mGroups.some(g => String(g.id) === String(group.id));
+                      if (!exists) {
+                        return { mGroups: [...prev.mGroups, group] };
+                      }
+                      return null;
+                    });
+                  }
                 })
                 .catch((error) => console.log('Get group error: ', error.response));
             }

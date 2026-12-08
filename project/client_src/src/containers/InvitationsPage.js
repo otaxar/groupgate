@@ -19,6 +19,7 @@ class InvitationsPage extends Component {
       selectedInvite: null,
       openAnswerModal: false,
       openCancelModal: false,
+      acceptingInviteId: null,  // Track which invite is being accepted to disable button
     };
   }
 
@@ -145,7 +146,13 @@ class InvitationsPage extends Component {
                     <Card.Description>Status: {invite.status}</Card.Description>
                     {invite.status && invite.status.toLowerCase() === 'pending' && (
                       <div>
-                        <Button basic color='green' onClick={() => this.acceptInvite(invite)}>
+                        <Button
+                          basic
+                          color='green'
+                          onClick={() => this.acceptInvite(invite)}
+                          disabled={this.state.acceptingInviteId === invite.id}
+                          loading={this.state.acceptingInviteId === invite.id}
+                        >
                           <Icon name='checkmark' /> Accept
                         </Button>
                         <Button basic color='red' onClick={() => this.declineInvite(invite)}>

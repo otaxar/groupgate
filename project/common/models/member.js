@@ -8,17 +8,46 @@ module.exports = function(Member) {
     const userId = String(token.userId);
 
     if (ctx.isNewInstance) {
-      ctx.instance.userId = userId;
-      // Only auto-set userdetailId if not already provided
-      if (!ctx.instance.userdetailId) {
-        const Userdetail = Member.app.models.userdetail;
-        Userdetail.findOne({where: {userId: userId}}, function(err, ud) {
+      // Check for duplicate member record (same groupId + userdetailId)
+      const groupId = ctx.instance.groupId;
+      const userdetailId = ctx.instance.userdetailId;
+      
+      if (groupId && userdetailId) {
+        Member.findOne({where: {groupId: groupId, userdetailId: userdetailId}}, function(err, existing) {
           if (err) return next(err);
-          if (ud) ctx.instance.userdetailId = ud.id;
-          next();
+          if (existing) {
+            // Duplicate found - return existing record instead of creating new one
+            console.log('Duplicate member prevented for groupId:', groupId, 'userdetailId:', userdetailId);
+            return next(new Error('DUPLICATE_MEMBER'));
+          }
+          
+          // No duplicate, proceed with normal creation
+          ctx.instance.userId = userId;
+          // Only auto-set userdetailId if not already provided
+          if (!ctx.instance.userdetailId) {
+            const Userdetail = Member.app.models.userdetail;
+            Userdetail.findOne({where: {userId: userId}}, function(err, ud) {
+              if (err) return next(err);
+              if (ud) ctx.instance.userdetailId = ud.id;
+              next();
+            });
+          } else {
+            next();
+          }
         });
       } else {
-        next();
+        // Missing required fields, proceed anyway (will fail validation)
+        ctx.instance.userId = userId;
+        if (!ctx.instance.userdetailId) {
+          const Userdetail = Member.app.models.userdetail;
+          Userdetail.findOne({where: {userId: userId}}, function(err, ud) {
+            if (err) return next(err);
+            if (ud) ctx.instance.userdetailId = ud.id;
+            next();
+          });
+        } else {
+          next();
+        }
       }
     } else {
       Member.findById(ctx.where.id, function(err, member) {
