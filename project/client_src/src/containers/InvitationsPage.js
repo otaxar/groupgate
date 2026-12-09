@@ -124,8 +124,8 @@ class InvitationsPage extends Component {
               {this.state.sentInvites.map((invite) => (
                 <Card key={invite.id}>
                   <Card.Content>
-                    <Card.Header>Invitation to {invite.toUsername}</Card.Header>
-                    <Card.Meta>Group: {invite.groupName} | Course: {invite.courseName}</Card.Meta>
+                    <Card.Header>Invitation to {invite.toName || invite.toUdId}</Card.Header>
+                    <Card.Meta>Group: {invite.groupName} | Course: {invite.course}</Card.Meta>
                     <Card.Description>Status: {invite.status}</Card.Description>
                     {invite.status && invite.status.toLowerCase() === 'pending' && (
                       <Button basic color='red' onClick={() => this.openCancelModal(invite)}>
@@ -141,8 +141,8 @@ class InvitationsPage extends Component {
               {this.state.receivedInvites.map((invite) => (
                 <Card key={invite.id}>
                   <Card.Content>
-                    <Card.Header>Invitation from {invite.fromUsername}</Card.Header>
-                    <Card.Meta>Group: {invite.groupName} | Course: {invite.courseName}</Card.Meta>
+                    <Card.Header>Invitation from {invite.fromName || invite.fromUdId}</Card.Header>
+                    <Card.Meta>Group: {invite.groupName} | Course: {invite.course}</Card.Meta>
                     <Card.Description>Status: {invite.status}</Card.Description>
                     {invite.status && invite.status.toLowerCase() === 'pending' && (
                       <div>
