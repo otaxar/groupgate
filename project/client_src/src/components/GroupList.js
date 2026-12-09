@@ -174,11 +174,12 @@ class GroupList extends Component {
   };
 
   editGroup = (id, payload) => {
-    // Use direct endpoint, preserve userId/userdetailId
+    // Use PATCH for partial update (PUT requires all required fields including userId)
     var editPayload = Object.assign({}, payload);
     delete editPayload.userId;
     delete editPayload.userdetailId;
-    axiosInstance.put('/groups/' + id, editPayload)
+    delete editPayload.owner;  // owner is preserved by backend hook
+    axiosInstance.patch('/groups/' + id, editPayload)
       .then((response) => {
         var newGroups = this.state.groups.map(group => group.id === id ? response.data : group);
         this.setState({ groups: newGroups });

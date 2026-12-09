@@ -165,6 +165,7 @@ class Group extends Component {
                 course={this.props.course}
                 url={this.props.url}
                 git={this.props.git}
+                currName={this.props.owner || this.props.currName}
                 update={this.update}
                 editMode={true}
               />

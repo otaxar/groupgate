@@ -696,6 +696,35 @@ describe('Authentication and ACL Tests', function() {
           done();
         });
     });
+
+    it('User A can update group via PATCH /groups/:id', function(done) {
+      // Create a group first
+      request(app)
+        .post('/api/groups')
+        .set('Authorization', 'Bearer ' + userAToken)
+        .send({name: 'Group to Update', status: 'Open', course: 'Test Course'})
+        .end(function(err, res) {
+          if (err) return done(err);
+          var groupId = res.body.id;
+          
+          // Update via PATCH
+          request(app)
+            .patch('/api/groups/' + groupId)
+            .set('Authorization', 'Bearer ' + userAToken)
+            .send({name: 'Updated Group Name', course: 'Updated Course', descr: 'New description'})
+            .end(function(err, res) {
+              console.log('PATCH group response:', res.status, JSON.stringify(res.body));
+              if (err) return done(err);
+              expect(res.status).to.equal(200);
+              expect(res.body.name).to.equal('Updated Group Name');
+              expect(res.body.course).to.equal('Updated Course');
+              expect(res.body.descr).to.equal('New description');
+              // Verify owner and userId preserved
+              expect(res.body.userId).to.equal(userAId);
+              done();
+            });
+        });
+    });
   });
 
   describe('Rating Tests', function() {
