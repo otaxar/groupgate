@@ -20,7 +20,35 @@ module.exports = function(Invite) {
         if (!ctx.instance.fromUdId && currentUdId) {
           ctx.instance.fromUdId = currentUdId;
         }
-        next();
+        
+        // Populate fromName from sender's userdetail if missing
+        if (!ctx.instance.fromName && currentUdId) {
+          Userdetail.findById(currentUdId, function(err, senderUd) {
+            if (err) return next(err);
+            if (senderUd) ctx.instance.fromName = senderUd.username;
+            // Populate toName from recipient's userdetail if missing
+            if (!ctx.instance.toName && ctx.instance.toUdId) {
+              Userdetail.findById(ctx.instance.toUdId, function(err, toUd) {
+                if (err) return next(err);
+                if (toUd) ctx.instance.toName = toUd.username;
+                next();
+              });
+            } else {
+              next();
+            }
+          });
+        } else {
+          // Populate toName from recipient's userdetail if missing
+          if (!ctx.instance.toName && ctx.instance.toUdId) {
+            Userdetail.findById(ctx.instance.toUdId, function(err, toUd) {
+              if (err) return next(err);
+              if (toUd) ctx.instance.toName = toUd.username;
+              next();
+            });
+          } else {
+            next();
+          }
+        }
       } else {
         // On update, verify the user is either sender or recipient
         Invite.findById(ctx.where.id, function(err, invite) {
@@ -40,6 +68,8 @@ module.exports = function(Invite) {
           delete ctx.data.userId;
           delete ctx.data.fromUdId;
           delete ctx.data.toUdId;
+          delete ctx.data.fromName;
+          delete ctx.data.toName;
           next();
         });
       }
