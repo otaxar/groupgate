@@ -129,7 +129,7 @@ test.describe("Full E2E User Journeys", () => {
     // JOURNEY 1: Sign Up, Profile, Courses, References (Alice)
     await signUp(page, aliceEmail, aliceUsername, password);
     await expect(page).toHaveURL(BASE_URL + "/myProfile");
-    await expect(page.locator("h1:has-text(" + aliceUsername + ")")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: aliceUsername })).toBeVisible({ timeout: 5000 });
     
     await editAboutMe(page, "Alice updated bio");
     await expect(page.locator("text=Alice updated bio")).toBeVisible({ timeout: 5000 });
@@ -177,8 +177,8 @@ test.describe("Full E2E User Journeys", () => {
     const groupCards = page.locator("text=Alice Group");
     await expect(groupCards).toHaveCount(1);
     
-    const groupCard = page.locator(".ui.card:has-text(Alice Group)").first();
-    await groupCard.locator("button[icon=pencil]").click();
+    const groupCard = page.getByRole('card', { name: 'Alice Group' }).first();
+    await groupCard.locator("button[aria-label*='Edit']").click();
     await page.waitForSelector("input[name=name]", { timeout: 5000 });
     
     await page.fill("input[name=descr]", "Updated description");
@@ -241,7 +241,7 @@ test.describe("Full E2E User Journeys", () => {
     await page.waitForLoadState("networkidle");
     
     await page.click('button:has-text("Rate Members")');
-    await page.waitForSelector("table", { timeout: 5000 });
+    await page.waitForSelector('[role="table"]', { timeout: 5000 });
     
     // Fill rating for Bob - this part is complex, skip for now
     
