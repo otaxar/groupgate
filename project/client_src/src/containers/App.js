@@ -48,7 +48,7 @@ class App extends Component {
           this.setState({ basicInfo: basicInfo, udId: basicInfo.id });
           axiosInstance.get('/userdetails/' + basicInfo.id + '/ratings')
             .then((res) => this.setState({ ratings: res.data || [], ratingsLoaded: true }))
-            .catch(() => {});
+            .catch(() => this.setState({ ratings: [], ratingsLoaded: true }));
         }
       })
       .catch((error) => {
@@ -66,7 +66,7 @@ class App extends Component {
         authSuccess: true,
         authMessage: message || 'Welcome back!'
       }, () => {
-        if (!initialBasicInfo) this.fetchUserDetails();
+        if (!initialBasicInfo) { this.fetchUserDetails(); } else { this.setState({ ratings: [], ratingsLoaded: true }); }
         setTimeout(this.clearAuthMessage, 5000);
       });
     }

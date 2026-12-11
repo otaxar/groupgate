@@ -196,6 +196,8 @@ class GroupList extends Component {
   };
 
   lockGroup = (id) => {
+    var newGroups = this.state.groups.map(g => String(g.id) === String(id) ? Object.assign({}, g, { rLock: true }) : g);
+    this.setState({ groups: newGroups });
     axiosInstance.patch('/groups/' + id, { rLock: true })
       .catch((error) => console.log('Cannot lock group: ', error.response));
   };
@@ -356,7 +358,7 @@ class GroupList extends Component {
                   git={group.git}
                   owner={group.owner || this.props.currName || 'Admin'}
                   currName={this.props.currName}
-                  admin={group.admin}
+                  admin={this.props.admin}
                   rLock={group.rLock}
                   delete={this.deleteGroup}
                   update={this.editGroup}

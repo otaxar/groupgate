@@ -26,6 +26,7 @@ class Group extends Component {
       activeOK: false,
       myMemberId: '',
       myMemberRlock: null,
+      adminRlock: false,
       openConfModal: false,
     };
     this.valSkills = this.valSkills.bind(this);
@@ -134,6 +135,7 @@ class Group extends Component {
 
     if (this.props.admin) {
       this.props.lockRating(this.props.index);
+      this.setState({ adminRlock: true });
     } else {
       let payload = { rLock: true };
       axiosInstance.patch('/members/' + this.state.myMemberId, payload)
@@ -142,11 +144,11 @@ class Group extends Component {
       this.setState({ myMemberRlock: true });
     }
 
-    this.setState({ openConfModal: true });
+    this.setState({ openConfModal: true, adminRlock: true, myMemberRlock: true });
   }
 
   checkRlock() {
-    return this.props.admin ? this.props.rLock : this.state.myMemberRlock;
+    return Boolean(this.props.rLock || this.state.adminRlock || this.state.myMemberRlock);
   }
 
   render() {
@@ -167,6 +169,8 @@ class Group extends Component {
                 git={this.props.git}
                 currName={this.props.owner || this.props.currName}
                 update={this.update}
+                members={this.state.groupMembers}
+                onRemoveMember={this.removeMember}
                 editMode={true}
               />
               <ModalDelete

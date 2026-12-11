@@ -19,7 +19,8 @@ class InvitationsPage extends Component {
       selectedInvite: null,
       openAnswerModal: false,
       openCancelModal: false,
-      acceptingInviteId: null,  // Track which invite is being accepted to disable button
+      acceptingInviteId: null,
+      statusFilter: 'All',  // Track which invite is being accepted to disable button
     };
   }
 
@@ -127,13 +128,42 @@ class InvitationsPage extends Component {
   };
 
   render() {
+    var statusFilter = this.state.statusFilter || 'All';
+    var matchStatus = function(inv) {
+      if (statusFilter === 'All') return true;
+      return inv.status && inv.status.toLowerCase() === statusFilter.toLowerCase();
+    };
+    var filteredSent = this.state.sentInvites.filter(matchStatus);
+    var filteredReceived = this.state.receivedInvites.filter(matchStatus);
+    var statuses = ['All', 'Pending', 'Accepted', 'Declined'];
+
     return (
       <div>
         <Grid>
           <Grid.Row>
+            <Grid.Column width={16}>
+              <Button.Group size='small'>
+                {statuses.map((st) => (
+                  <Button
+                    key={st}
+                    basic={statusFilter !== st}
+                    color={
+                      st === 'Accepted' ? 'green' :
+                      st === 'Declined' ? 'red' :
+                      st === 'Pending' ? 'yellow' : 'blue'
+                    }
+                    onClick={() => this.setState({ statusFilter: st })}
+                  >
+                    {st}
+                  </Button>
+                ))}
+              </Button.Group>
+            </Grid.Column>
+          </Grid.Row>
+          <Grid.Row>
             <Grid.Column width={8}>
               <h3>Sent Invitations</h3>
-              {this.state.sentInvites.map((invite) => (
+              {filteredSent.map((invite) => (
                 <Card key={invite.id}>
                   <Card.Content>
                     <Card.Header>Invitation to {invite.toName || invite.toUdId}</Card.Header>
@@ -150,7 +180,7 @@ class InvitationsPage extends Component {
             </Grid.Column>
             <Grid.Column width={8}>
               <h3>Received Invitations</h3>
-              {this.state.receivedInvites.map((invite) => (
+              {filteredReceived.map((invite) => (
                 <Card key={invite.id}>
                   <Card.Content>
                     <Card.Header>Invitation from {invite.fromName || invite.fromUdId}</Card.Header>

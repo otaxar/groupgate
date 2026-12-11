@@ -99,7 +99,7 @@ class User extends Component {
   }
 
   render() {
-    const { username, aboutMe } = this.props;
+    const { username, aboutMe, courses } = this.props;
 
     return (
       <div className="ui card">
@@ -113,6 +113,19 @@ class User extends Component {
         </Card.Content>
         <Card.Content>
           { aboutMe }
+          {courses && courses.length > 0 && (
+            <div style={{ marginTop: '8px' }}>
+              {courses.map((c) => (
+                <span
+                  key={c}
+                  className='ui mini basic blue label'
+                  style={{ marginRight: '4px', marginBottom: '4px' }}
+                >
+                  {c}
+                </span>
+              ))}
+            </div>
+          )}
         </Card.Content>
         <Card.Content>
           <ModalInvite

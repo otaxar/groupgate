@@ -29,10 +29,8 @@
     "eslint": "^3.17.1",
     "eslint-config-loopback": "^8.0.0",
     "mocha": "^10.8.2",
-    "mongodb-memory-server": "^11.4.0",
     "mongoose": "^9.13.2",
     "nsp": "^2.1.0",
-    "playwright": "^1.48.2",
     "supertest": "^7.3.2"
   },
   "repository": {

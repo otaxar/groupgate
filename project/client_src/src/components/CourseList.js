@@ -133,7 +133,7 @@ class CourseList extends Component {
         <Modal size='small' dimmer={dimmer} open={open} onClose={this.close} style={inlineStyle.modal} >
           <Modal.Header>+ Add Course</Modal.Header>
           <Modal.Content>
-            <Card.Group itemsPerRow={1}>
+            <Card.Group itemsPerRow={2}>
               <Card>
                 <Card.Content>
                   <Card.Description>
@@ -223,7 +223,7 @@ class CourseList extends Component {
             />
           </Modal.Actions>
         </Modal>
-        <div>
+        <Card.Group itemsPerRow='2'>
           {this.state.courses.map((course) => (
             <Course
               key={course.id}
@@ -238,7 +238,7 @@ class CourseList extends Component {
               buttons={true}
             />
           ))}
-        </div>
+        </Card.Group>
       </div>
     );
   }

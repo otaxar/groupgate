@@ -22,5 +22,8 @@
     "build": "react-scripts build && cp -r build/* ../client/",
     "test": "react-scripts test --env=jsdom",
     "eject": "react-scripts eject"
+  },
+  "overrides": {
+    "tar": "^7.4.3"
   }
 }

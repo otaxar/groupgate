@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Card, Grid, Button, Label, Image, Icon, Form, Segment, Message } from 'semantic-ui-react';
+import { Card, Grid, Button, Label, Image, Icon, Form, Segment, Message , Progress } from 'semantic-ui-react';
 import user_img from '../assets/user.png';
 import CourseList from '../components/CourseList';
 import RefList from '../components/RefList';
@@ -167,8 +167,7 @@ class MyProfilePage extends Component {
           </Grid.Row>
           <Grid.Row>
             <Grid.Column width={8}>
-              <Card>
-                <Card.Content>
+              <h3>Basic Info</h3>
                   {editing ? (
                     <Form onSubmit={this.onSubmit}>
                       <Grid>
@@ -230,7 +229,11 @@ class MyProfilePage extends Component {
                           <span> <b>About Me:</b> {basicInfo.aboutMe} </span>
                         </Card.Content>
                         <Card.Content>
-                          <Card.Meta>Rating: {basicInfo.totalRating}% | {basicInfo.numOfVotes} votes</Card.Meta>
+                          <Card.Meta>
+                            Rating: {Array.isArray(ratings) && ratings.length > 0
+                              ? (ratings.reduce((a, r) => a + (Number(r.avg) || 0), 0) / ratings.length).toFixed(1)
+                              : (basicInfo.totalRating || 0)}% | {Array.isArray(ratings) ? ratings.length : (basicInfo.numOfVotes || 0)} votes
+                          </Card.Meta>
                           <Button basic color='blue' onClick={this.enableEditing}>
                             <Icon name='pencil' /> Edit
                           </Button>
@@ -238,23 +241,54 @@ class MyProfilePage extends Component {
                       </Card>
                     </div>
                   )}
-                </Card.Content>
-              </Card>
             </Grid.Column>
             <Grid.Column width={8}>
               <h3>Ratings</h3>
-              {ratingsLoaded ? (
-                ratings.map((rating) => (
-                  <Card key={rating.id}>
+              {(() => {
+                const list = Array.isArray(ratings) ? ratings : [];
+                const count = list.length;
+                const avgOf = (key) => {
+                  if (count === 0) return 0;
+                  const sum = list.reduce((acc, r) => acc + (Number(r[key]) || 0), 0);
+                  return Number((sum / count).toFixed(1));
+                };
+                const totalAvg = avgOf('avg');
+                const skillsAvg = avgOf('skills');
+                const commAvg = avgOf('comm');
+                const timeAvg = avgOf('time');
+                const activeAvg = avgOf('active');
+
+                return (
+                  <Card fluid>
                     <Card.Content>
-                      <Card.Header>{rating.skills} / {rating.comm} / {rating.time} / {rating.active}</Card.Header>
-                      <Card.Meta>Avg: {rating.avg}</Card.Meta>
+                      <Card.Header>
+                        Overall Rating: {totalAvg}% ({count} {count === 1 ? 'rating' : 'ratings'})
+                      </Card.Header>
+                      <Card.Meta>
+                        {count === 0 ? 'No team ratings received yet' : 'Average score across completed group projects'}
+                      </Card.Meta>
+                    </Card.Content>
+                    <Card.Content>
+                      <div style={{ marginBottom: '10px' }}>
+                        <strong>Skills: {skillsAvg}%</strong>
+                        <Progress percent={skillsAvg} size='small' color='teal' style={{ marginTop: '4px', marginBottom: '8px' }} />
+                      </div>
+                      <div style={{ marginBottom: '10px' }}>
+                        <strong>Communication: {commAvg}%</strong>
+                        <Progress percent={commAvg} size='small' color='blue' style={{ marginTop: '4px', marginBottom: '8px' }} />
+                      </div>
+                      <div style={{ marginBottom: '10px' }}>
+                        <strong>Time Management: {timeAvg}%</strong>
+                        <Progress percent={timeAvg} size='small' color='green' style={{ marginTop: '4px', marginBottom: '8px' }} />
+                      </div>
+                      <div>
+                        <strong>Activity: {activeAvg}%</strong>
+                        <Progress percent={activeAvg} size='small' color='purple' style={{ marginTop: '4px', marginBottom: 0 }} />
+                      </div>
                     </Card.Content>
                   </Card>
-                ))
-              ) : (
-                <p>Loading ratings...</p>
-              )}
+                );
+              })()}
             </Grid.Column>
           </Grid.Row>
         </Grid>
@@ -279,15 +313,7 @@ class MyProfilePage extends Component {
           </Grid.Row>
         </Grid>
 
-        <ModalUserDetails
-          basicInfo={this.state.basicInfo}
-          editing={this.state.editing}
-          onClose={this.disableEditing}
-          onSubmit={this.onSubmit}
-          onChange={this.onChange}
-          errors={this.state.errors}
-        />
-      </div>
+        </div>
     );
   }
 }

@@ -250,6 +250,42 @@ class ModalAddGroup extends Component {
                           </Grid.Column>
                         </Grid.Row>
                       </Grid>
+                      {this.props.editMode && (
+                        <div style={{ marginTop: '14px' }}>
+                          <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '6px' }}>Group Members</label>
+                          {this.props.members && this.props.members.length > 0 ? (
+                            this.props.members.map((member) => (
+                              <span
+                                key={member.id}
+                                style={{
+                                  display: 'inline-flex', alignItems: 'center',
+                                  border: '1px solid #d4d4d5', borderRadius: '4px',
+                                  padding: '4px 8px', marginRight: '8px', marginBottom: '6px',
+                                  background: '#f9fafb'
+                                }}
+                              >
+                                <span style={{ marginRight: '8px' }}>{member.username}</span>
+                                <Button
+                                  type='button'
+                                  size='mini'
+                                  basic
+                                  color='red'
+                                  compact
+                                  onClick={() => {
+                                    if (window.confirm('Remove ' + member.username + ' from this group?')) {
+                                      this.props.onRemoveMember(member.id);
+                                    }
+                                  }}
+                                >
+                                  Remove
+                                </Button>
+                              </span>
+                            ))
+                          ) : (
+                            <span style={{ color: '#888' }}>No members in this group</span>
+                          )}
+                        </div>
+                      )}
                     </Form>
                   </Card.Description><br />
                   <Card.Description>
