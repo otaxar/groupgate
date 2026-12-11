@@ -171,10 +171,13 @@ test.describe("Full E2E User Journeys", () => {
     await page.click('button:has-text("Save")');
     await page.waitForSelector("input[name=name]", { state: "hidden", timeout: 5000 });
     
-    await expect(page.locator("text=Alice Group")).toBeVisible({ timeout: 5000 });
-    await expect(page.locator("text=Admin: " + aliceUsername)).toBeVisible({ timeout: 5000 });
+    const aliceGroupCard = page.getByRole('card', { name: 'Alice Group' }).first();
+    await expect(aliceGroupCard).toBeVisible({ timeout: 5000 });
     
-    const groupCards = page.locator("text=Alice Group");
+    const adminText = page.getByText('Admin: ' + aliceUsername);
+    await expect(adminText).toBeVisible({ timeout: 5000 });
+    
+    const groupCards = page.getByRole('card', { name: 'Alice Group' });
     await expect(groupCards).toHaveCount(1);
     
     const groupCard = page.getByRole('card', { name: 'Alice Group' }).first();
@@ -189,7 +192,8 @@ test.describe("Full E2E User Journeys", () => {
     await page.click('button:has-text("Save")');
     await page.waitForSelector("input[name=name]", { state: "hidden", timeout: 5000 });
     
-    await expect(page.locator("text=Alice Group Updated")).toBeVisible({ timeout: 5000 });
+    const updatedGroupCard = page.getByRole('card', { name: 'Alice Group Updated' });
+    await expect(updatedGroupCard).toBeVisible({ timeout: 5000 });
     
     // JOURNEY 3: Other Users, Invitations, Accept, Member View & Ratings
     await signUp(page, bobEmail, bobUsername, password);
