@@ -20,7 +20,7 @@ class User extends Component {
   }
 
   componentDidMount() {
-    axiosInstance.get('/userdetails/' + this.props.index + '/ratings')
+    axiosInstance.get('/userdetails/' + this.props.udId + '/ratings')
       .then(response => {
         this.setState({ ratings: response.data });
       })
