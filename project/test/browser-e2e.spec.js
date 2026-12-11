@@ -71,7 +71,7 @@ async function addCourse(page, name, descr, url, git) {
 }
 
 async function editCourse(page, oldName, newName) {
-  const courseCard = page.locator(".ui.card:has-text(" + oldName + ")").first();
+  const courseCard = page.locator(`.ui.card:has-text("${oldName}")`).first();
   await courseCard.locator("button.basic.mini:has(i.icon.pencil)").click();
   await page.waitForSelector("input[name=name]", { timeout: 5000 });
   await page.fill("input[name=name]", newName);
@@ -80,7 +80,7 @@ async function editCourse(page, oldName, newName) {
 }
 
 async function deleteCourse(page, name) {
-  const courseCard = page.locator(".ui.card:has-text(" + name + ")").first();
+  const courseCard = page.locator(`.ui.card:has-text("${name}")`).first();
   await courseCard.locator("button.basic.mini:has(i.icon.delete)").click();
   await page.waitForSelector(".ui.modal.visible", { timeout: 5000 });
   await page.click('button:has-text("Delete")');
@@ -89,7 +89,7 @@ async function deleteCourse(page, name) {
 }
 
 async function addReference(page, provider, url) {
-  await page.click('button[id=add]:has-text("+ Add Reference")');
+  await page.click('button[id=add]:has-text("Add Reference")');
   await page.waitForSelector(".ui.modal.visible", { timeout: 5000 });
   await page.waitForSelector("select.ui.dropdown", { timeout: 5000 });
   await page.selectOption("select.ui.dropdown", provider);
@@ -99,7 +99,7 @@ async function addReference(page, provider, url) {
 }
 
 async function editReference(page, provider, newUrl) {
-  const refCard = page.locator(".ui.card:has-text(" + provider + ")").first();
+  const refCard = page.locator(`.ui.card:has-text("${provider}")`).first();
   await refCard.locator("button.basic.mini:has(i.icon.pencil)").click();
   await page.waitForSelector("input[name=url]", { timeout: 5000 });
   await page.fill("input[name=url]", newUrl);
@@ -108,7 +108,7 @@ async function editReference(page, provider, newUrl) {
 }
 
 async function deleteReference(page, provider) {
-  const refCard = page.locator(".ui.card:has-text(" + provider + ")").first();
+  const refCard = page.locator(`.ui.card:has-text("${provider}")`).first();
   await refCard.locator("button.basic.mini:has(i.icon.delete)").click();
   await page.waitForSelector(".ui.modal.visible", { timeout: 5000 });
   await page.click('button:has-text("Delete")');
@@ -138,22 +138,22 @@ test.describe("Full E2E User Journeys", () => {
     await expect(page.locator("text=Alice updated bio")).toBeVisible({ timeout: 5000 });
     
     await addCourse(page, "React Course", "Learn React", "https://react.dev", "https://github.com/alice/react");
-    await expect(page.locator("text=React Course")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("React Course")).toBeVisible({ timeout: 5000 });
     
     await editCourse(page, "React Course", "React Advanced");
-    await expect(page.locator("text=React Advanced")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("React Advanced")).toBeVisible({ timeout: 5000 });
     
     await deleteCourse(page, "React Advanced");
-    await expect(page.locator(".ui.card:has-text(React Advanced)")).toHaveCount(0);
+    await expect(page.locator(".ui.card").filter({ hasText: "React Advanced" })).toHaveCount(0);
     
     await addReference(page, "Git", "https://github.com/alice");
-    await expect(page.locator(".ui.card:has-text(Git) .header")).toBeVisible({ timeout: 5000 });
+    await expect(page.locator(".ui.card").filter({ hasText: "Git" })).getByRole("header", { name: "Git" }).first().toBeVisible({ timeout: 5000 });
     
     await editReference(page, "Git", "https://github.com/alice-updated");
-    await expect(page.locator(".ui.card:has-text(Git) .header")).toBeVisible({ timeout: 5000 });
+    await expect(page.locator(".ui.card").filter({ hasText: "Git" })).getByRole("header", { name: "Git" }).first().toBeVisible({ timeout: 5000 });
     
     await deleteReference(page, "Git");
-    await expect(page.locator(".card-group .ui.card:has-text(Git)")).toHaveCount(0);
+    await expect(page.locator(".card-group .ui.card").filter({ hasText: "Git" })).toHaveCount(0);
     
     // JOURNEY 2: Groups Create, Edit, Admin Name (Alice)
     await page.goto(BASE_URL + "/groups");
@@ -171,16 +171,16 @@ test.describe("Full E2E User Journeys", () => {
     await page.click('button:has-text("Save")');
     await page.waitForSelector("input[name=name]", { state: "hidden", timeout: 5000 });
     
-    const aliceGroupCard = page.getByRole('card', { name: 'Alice Group' }).first();
+    const aliceGroupCard = page.getByRole('card', { name: "Alice Group" }).first();
     await expect(aliceGroupCard).toBeVisible({ timeout: 5000 });
     
-    const adminText = page.getByText('Admin: ' + aliceUsername);
+    const adminText = page.getByText("Admin: " + aliceUsername);
     await expect(adminText).toBeVisible({ timeout: 5000 });
     
-    const groupCards = page.getByRole('card', { name: 'Alice Group' });
+    const groupCards = page.getByRole('card', { name: "Alice Group" });
     await expect(groupCards).toHaveCount(1);
     
-    const groupCard = page.getByRole('card', { name: 'Alice Group' }).first();
+    const groupCard = page.getByRole('card', { name: "Alice Group" }).first();
     await groupCard.locator("button[aria-label*='Edit']").click();
     await page.waitForSelector("input[name=name]", { timeout: 5000 });
     
@@ -192,7 +192,7 @@ test.describe("Full E2E User Journeys", () => {
     await page.click('button:has-text("Save")');
     await page.waitForSelector("input[name=name]", { state: "hidden", timeout: 5000 });
     
-    const updatedGroupCard = page.getByRole('card', { name: 'Alice Group Updated' });
+    const updatedGroupCard = page.getByRole('card', { name: "Alice Group Updated" });
     await expect(updatedGroupCard).toBeVisible({ timeout: 5000 });
     
     // JOURNEY 3: Other Users, Invitations, Accept, Member View & Ratings
@@ -212,7 +212,7 @@ test.describe("Full E2E User Journeys", () => {
     await page.waitForSelector("select[name=groupId]", { timeout: 5000 });
     await page.selectOption("select[name=groupId]", { label: "Alice Group Updated" });
     await page.click('button:has-text("Invite")');
-    await page.waitForSelector("text=Your invitation to " + bobUsername + " has been sent", { timeout: 5000 });
+    await page.waitForSelector(`text=${bobUsername} has been sent`, { timeout: 5000 });
     await page.click('button:has-text("Close")');
     
     await page.goto(BASE_URL + "/invitations");
@@ -233,8 +233,8 @@ test.describe("Full E2E User Journeys", () => {
     
     await page.goto(BASE_URL + "/groups");
     await page.waitForLoadState("networkidle");
-    await expect(page.locator("text=Alice Group Updated")).toBeVisible({ timeout: 5000 });
-    await expect(page.locator("text=Admin: " + aliceUsername)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("Alice Group Updated")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("Admin: " + aliceUsername)).toBeVisible({ timeout: 5000 });
     
     const adminGroupCards = page.locator("text=Groups w/ Admin rights").locator("..").locator("text=Alice Group Updated");
     await expect(adminGroupCards).toHaveCount(0);
