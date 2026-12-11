@@ -40,6 +40,12 @@ class GroupList extends Component {
     this.onSubmit = this.onSubmit.bind(this);
   }
 
+  componentDidUpdate(prevProps) {
+    if (this.props.udId && this.props.udId !== prevProps.udId) {
+      this.componentDidMount();
+    }
+  }
+
   componentDidMount() {
     if (this.props.udId) {
       var tmp = [];
@@ -348,7 +354,7 @@ class GroupList extends Component {
                   course={group.course}
                   url={group.url}
                   git={group.git}
-                  owner={group.owner || this.props.currName}
+                  owner={group.owner || this.props.currName || 'Admin'}
                   currName={this.props.currName}
                   admin={group.admin}
                   rLock={group.rLock}
@@ -374,7 +380,7 @@ class GroupList extends Component {
                   course={group.course}
                   url={group.url}
                   git={group.git}
-                  owner={group.owner || this.props.currName}
+                  owner={group.owner || this.props.currName || 'Admin'}
                   currName={this.props.currName}
                   admin={group.admin}
                   rLock={group.rLock}

@@ -23,18 +23,30 @@ class InvitationsPage extends Component {
     };
   }
 
-  componentDidMount() {
-    axiosInstance.get('/invites?filter={"where":{"fromUdId":"' + this.props.udId + '"}}')
+  loadInvites() {
+    var udId = this.props.udId;
+    if (!udId) return;
+    axiosInstance.get('/invites?filter={"where":{"fromUdId":"' + udId + '"}}')
       .then((response) => {
-        this.setState({ sentInvites: response.data });
+        this.setState({ sentInvites: response.data || [] });
       })
       .catch((error) => console.log('Cannot get sent invites: ', error.response));
 
-    axiosInstance.get('/invites?filter={"where":{"toUdId":"' + this.props.udId + '"}}')
+    axiosInstance.get('/invites?filter={"where":{"toUdId":"' + udId + '"}}')
       .then((response) => {
-        this.setState({ receivedInvites: response.data });
+        this.setState({ receivedInvites: response.data || [] });
       })
       .catch((error) => console.log('Cannot get received invites: ', error.response));
+  }
+
+  componentDidMount() {
+    this.loadInvites();
+  }
+
+  componentDidUpdate(prevProps) {
+    if (this.props.udId && this.props.udId !== prevProps.udId) {
+      this.loadInvites();
+    }
   }
 
   openAnswerModal = (invite) => {

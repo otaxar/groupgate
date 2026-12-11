@@ -29,17 +29,30 @@ class ModalInvite extends Component {
     };
   }
 
+  loadGroups() {
+    var uid = this.props.userId || localStorage.getItem("userId");
+    if (!uid && !this.props.udId) return;
+    var orConds = [];
+    if (uid) orConds.push({ userId: uid });
+    if (this.props.udId) orConds.push({ userdetailId: this.props.udId });
+    var filter = encodeURIComponent(JSON.stringify({ where: { or: orConds } }));
+    axiosInstance.get("/groups?filter=" + filter)
+      .then(response => {
+        var tmp = (response.data || []).map((group) => ({
+          key: group.id, text: group.name, value: group.id, course: group.course || ""
+        }));
+        this.setState({ groupsAvail: tmp });
+      })
+      .catch((error) => console.log("Cannot get group: ", error.response));
+  }
+
   componentDidMount() {
-    if (this.props.udId) {
-      let tmp = [];
-      axiosInstance.get("/userdetails/" + this.props.udId + "/groups")
-        .then(response => {
-          response.data.map((group) => {
-            return tmp.push({ key: group.id, text: group.name, value: group.id, course: group.course });
-          });
-          this.setState({ groupsAvail: tmp });
-        })
-        .catch((error) => console.log("Cannot get group: ", error.response));
+    this.loadGroups();
+  }
+
+  componentDidUpdate(prevProps) {
+    if (this.props.udId !== prevProps.udId || this.props.userId !== prevProps.userId) {
+      this.loadGroups();
     }
   }
 

@@ -59,8 +59,8 @@ class SignUpForm extends React.Component {
             });
           }
         })
-        .then(function() {
-          self.props.onSignIn('Account created successfully! Welcome to GroupGate!');
+        .then(function(udRes) {
+          self.props.onSignIn('Account created successfully! Welcome to GroupGate!', udRes && udRes.data);
         })
         .catch(function(error) {
           self.setState({ loading: false });

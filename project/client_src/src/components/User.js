@@ -20,7 +20,7 @@ class User extends Component {
   }
 
   componentDidMount() {
-    axiosInstance.get('/userdetails/' + this.props.udId + '/ratings')
+    axiosInstance.get('/userdetails/' + (this.props.recordId || this.props.index) + '/ratings')
       .then(response => {
         this.setState({ ratings: response.data });
       })
@@ -117,6 +117,7 @@ class User extends Component {
         <Card.Content>
           <ModalInvite
             udId={this.props.udId}
+            userId={this.props.userId}
             toUsername={username}
             totalRating={this.getTotal()}
             numOfVotes={this.state.ratings.length}
