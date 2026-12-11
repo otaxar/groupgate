@@ -203,7 +203,7 @@ test.describe("Full E2E User Journeys", () => {
     await page.goto(BASE_URL + "/otherUsers");
     await page.waitForLoadState("networkidle");
     
-    await expect(page.locator("text=" + bobUsername)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(bobUsername)).toBeVisible({ timeout: 5000 });
     await expect(page.locator('button:has-text("Details")')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('button:has-text("Invite")')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('button:has-text("Rate Members")')).not.toBeVisible({ timeout: 5000 });
@@ -217,14 +217,14 @@ test.describe("Full E2E User Journeys", () => {
     
     await page.goto(BASE_URL + "/invitations");
     await page.waitForLoadState("networkidle");
-    await expect(page.locator("text=Invitation to " + bobUsername)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("Invitation to " + bobUsername)).toBeVisible({ timeout: 5000 });
     
     await page.click('button:has-text("Sign Out")');
     await login(page, bobEmail, password);
     
     await page.goto(BASE_URL + "/invitations");
     await page.waitForLoadState("networkidle");
-    await expect(page.locator("text=Invitation from " + aliceUsername)).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("Invitation from " + aliceUsername)).toBeVisible({ timeout: 5000 });
     await expect(page.locator('button:has-text("Accept")')).toBeVisible({ timeout: 5000 });
     await expect(page.locator('button:has-text("Decline")')).toBeVisible({ timeout: 5000 });
     
@@ -236,7 +236,7 @@ test.describe("Full E2E User Journeys", () => {
     await expect(page.getByText("Alice Group Updated")).toBeVisible({ timeout: 5000 });
     await expect(page.getByText("Admin: " + aliceUsername)).toBeVisible({ timeout: 5000 });
     
-    const adminGroupCards = page.locator("text=Groups w/ Admin rights").locator("..").locator("text=Alice Group Updated");
+    const adminGroupCards = page.locator("text=Groups w/ Admin rights").locator("..").getByText("Alice Group Updated");
     await expect(adminGroupCards).toHaveCount(0);
     
     await page.click('button:has-text("Sign Out")');
