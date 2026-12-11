@@ -160,7 +160,7 @@ test.describe("Full E2E User Journeys", () => {
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(1000);
     
-    await page.click('button:has-text("Add Group")');
+    await page.click('button[id="add"]:has-text("+ Add Group")');
     await page.waitForSelector("input[name=name]", { timeout: 5000 });
     
     await page.fill("input[name=name]", "Alice Group");
