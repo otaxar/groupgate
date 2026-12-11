@@ -102,20 +102,19 @@ class User extends Component {
     const { username, aboutMe } = this.props;
 
     return (
-      <div className="user-card">
-        <div className="ui card">
-          <Card.Content>
-            <Image src={user_img} size='mini' floated='left' />
+      <div className="ui card">
+        <Card.Content>
+          <Image src={user_img} size='mini' floated='left' />
 
-            <Card.Header>
-              { username } {"  "}
-            </Card.Header>
-            ( { this.getTotal() } % | { this.state.ratings.length } ratings )
-          </Card.Content>
-          <Card.Content>
-            { aboutMe }
-          </Card.Content>
-          <Card.Content>
+          <Card.Header>
+            { username } {"  "}
+          </Card.Header>
+          ( { this.getTotal() } % | { this.state.ratings.length } ratings )
+        </Card.Content>
+        <Card.Content>
+          { aboutMe }
+        </Card.Content>
+        <Card.Content>
           <ModalInvite
             udId={this.props.udId}
             toUsername={username}
@@ -139,7 +138,7 @@ class User extends Component {
           />
 
         </Card.Content>
-      </Card>
+      </div>
     );
   }
 }
