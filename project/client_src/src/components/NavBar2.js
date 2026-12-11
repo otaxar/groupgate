@@ -33,15 +33,17 @@ class NavBar2 extends React.Component {
     const { userId, basicInfo, ratings } = this.props
     
     // Safely extract email and rating info from basicInfo and ratings
-    const email = basicInfo ? basicInfo.email : ''
-    const username = basicInfo ? basicInfo.username : ''
+    const email = basicInfo ? basicInfo.email : userId
+    const username = basicInfo ? basicInfo.username : userId
     const totalRating = (ratings && ratings.length > 0) 
       ? (ratings.reduce((sum, r) => sum + (r.avg || 0), 0) / ratings.length).toFixed(1)
       : 0
     const numOfVotes = ratings ? ratings.length : 0
 
-    if (userId && basicInfo) {
+    if (userId) {
       // Authenticated user - show full menu
+      const email = basicInfo ? basicInfo.email : ''
+      const username = basicInfo ? basicInfo.username : ''
       return (
         <Menu pointing secondary color='blue'>
           <Menu.Item>

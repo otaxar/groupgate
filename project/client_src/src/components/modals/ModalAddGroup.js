@@ -117,10 +117,17 @@ class ModalAddGroup extends Component {
           url: this.state.url,
           git: this.state.git
         };
-        // Only include owner if provided (backend preserves existing owner)
-        if (this.props.currName) {
-          payload.owner = this.props.currName;
-        }
+      } else {
+        let payload = {
+          name: this.state.name,
+          status: this.state.status,
+          course: this.state.course,
+          owner: this.props.currName,
+          descr: this.state.descr ? this.state.descr : '',
+          url: this.state.url,
+          git: this.state.git,
+          rLock: false
+        };
         // Call update with (id, payload) - parent handles response and state update
         this.props.update(this.props.index, payload);
       } else {

@@ -346,7 +346,7 @@ class GroupList extends Component {
                   course={group.course}
                   url={group.url}
                   git={group.git}
-                  owner={group.owner}
+                  owner={group.owner || this.props.currName}
                   currName={this.props.currName}
                   admin={group.admin}
                   rLock={group.rLock}

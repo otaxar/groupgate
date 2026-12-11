@@ -87,7 +87,7 @@ describe('GroupGate Headless Browser E2E Journeys', function () {
     await modal.getByRole('button', { name: /save/i }).click();
     await modal.waitFor({ state: 'hidden', timeout: 5000 });
 
-    const card = page.locator('.ui.card').filter({ hasText: groupName }).first();
+    const card = page.locator('.user-card .ui.card').filter({ hasText: groupName }).first();
     await card.waitFor({ state: 'visible', timeout: 5000 });
     const cardText = await card.innerText();
     expect(cardText).to.include(alice.username);

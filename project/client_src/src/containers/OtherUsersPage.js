@@ -23,7 +23,7 @@ class OtherUsersPage extends Component {
   }
 
   render() {
-    const { udId } = this.state;
+    const { udId, basicInfo } = this.state;
     return (
       <div>
         <Grid>
@@ -31,7 +31,7 @@ class OtherUsersPage extends Component {
             <Grid.Column width={16}>
               <h2>Other Users</h2>
               {this.state.users
-                .filter(user => user.id !== udId)  // Filter out current user
+                .filter(user => user.id !== udId && user.username !== basicInfo?.username)  // Filter out current user
                 .map((user) => (
                   <User
                     key={user.id}
@@ -39,7 +39,7 @@ class OtherUsersPage extends Component {
                     recordId={user.id}
                     udId={this.state.udId}
                     userId={this.state.userId}
-                    basicInfo={this.state.basicInfo}
+                    basicInfo={basicInfo}
                     username={user.username}
                     aboutMe={user.aboutMe}
                     totalRating={user.totalRating}
