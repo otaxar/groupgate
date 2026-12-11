@@ -147,13 +147,13 @@ test.describe("Full E2E User Journeys", () => {
     await expect(page.locator(".ui.card").filter({ hasText: "React Advanced" })).toHaveCount(0);
     
     await addReference(page, "Git", "https://github.com/alice");
-    await expect(page.locator(".ui.card").filter({ hasText: "Git" })).getByRole("header", { name: "Git" }).first().toBeVisible({ timeout: 5000 });
+    await expect(page.locator('.header').filter({ hasText: "Git" })).toBeVisible({ timeout: 5000 });
     
     await editReference(page, "Git", "https://github.com/alice-updated");
-    await expect(page.locator(".ui.card").filter({ hasText: "Git" })).getByRole("header", { name: "Git" }).first().toBeVisible({ timeout: 5000 });
+    await expect(page.locator('.header').filter({ hasText: "Git" })).toBeVisible({ timeout: 5000 });
     
     await deleteReference(page, "Git");
-    await expect(page.locator(".card-group .ui.card").filter({ hasText: "Git" })).toHaveCount(0);
+    await expect(page.locator('.card-group .header').filter({ hasText: "Git" })).toHaveCount(0);
     
     // JOURNEY 2: Groups Create, Edit, Admin Name (Alice)
     await page.goto(BASE_URL + "/groups");
