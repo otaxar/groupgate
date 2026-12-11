@@ -132,6 +132,8 @@ class ModalAddGroup extends Component {
         };
         this.props.add(payload, this.state.course);
       }
+    } else {
+      // Errors present, do nothing (modal stays open or parent handles error display)
     }
   };
 
