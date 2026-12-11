@@ -151,13 +151,15 @@ class GroupList extends Component {
         descr: this.state.groupDescr ? this.state.groupDescr : '',
         url: this.state.groupUrl,
         git: this.state.groupGit,
-        rLock: false
+        rLock: false,
+        owner: this.props.currName
       };
       // Create group via direct endpoint with userId in payload
       var createPayload = Object.assign({}, payload, { userId: this.props.userId, userdetailId: this.props.udId });
       axiosInstance.post('/groups', createPayload)
         .then((response) => {
-          var newGroups = this.state.groups.concat(response.data);
+          var newGroup = Object.assign({}, response.data, { owner: this.props.currName });
+          var newGroups = this.state.groups.concat(newGroup);
           this.setState({ groups: newGroups });
         })
         .catch((error) => console.log('Cannot create group: ', error.response));

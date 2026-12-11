@@ -17,7 +17,20 @@ class OtherUsersPage extends Component {
   componentDidMount() {
     axiosInstance.get('/userdetails')
       .then((response) => {
-        this.setState({ users: response.data });
+        var allUsers = response.data;
+        axiosInstance.get('/userdetails/' + this.props.udId)
+          .then((response2) => {
+            var currentUser = response2.data;
+            // Ensure current user is included in the list if not already there
+            var existingIndex = allUsers.findIndex(u => u.id === currentUser.id);
+            if (existingIndex === -1) {
+              allUsers.push(currentUser);
+            } else {
+              allUsers[existingIndex] = currentUser;
+            }
+            this.setState({ users: allUsers });
+          })
+          .catch((error) => console.log('Cannot get current user: ', error.response));
       })
       .catch((error) => console.log('Cannot get users: ', error.response));
   }
