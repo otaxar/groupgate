@@ -1,0 +1,30 @@
+services:
+  mongodb:
+    image: mongo:6
+    container_name: groupgate-mongo
+    restart: unless-stopped
+    volumes:
+      - groupgate-mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: groupgate-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - MONGODB_HOST=mongodb
+      - MONGODB_PORT=27017
+      - MONGODB_DATABASE=alt-lb
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  groupgate-mongo-data:
