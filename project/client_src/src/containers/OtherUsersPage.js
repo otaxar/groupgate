@@ -1,3 +1,4 @@
+import { EmptyUsersIllustration } from '../assets/Illustrations';
 import React, { Component } from 'react';
 import { Grid, Dropdown, Label, Icon } from 'semantic-ui-react';
 import User from '../components/User';
@@ -102,7 +103,7 @@ class OtherUsersPage extends Component {
           )}
           <Grid.Row>
             <Grid.Column width={16}>
-              {filteredUsers.map((user) => (
+              {filteredUsers.length === 0 ? <EmptyUsersIllustration /> : filteredUsers.map((user) => (
                 <User
                   key={user.id}
                   index={user.id}
@@ -112,6 +113,7 @@ class OtherUsersPage extends Component {
                   basicInfo={basicInfo}
                   username={user.username}
                   aboutMe={user.aboutMe}
+                  avatar={user.avatar}
                   courses={user.courses}
                   totalRating={user.totalRating}
                   numOfVotes={user.numOfVotes}

@@ -1,3 +1,4 @@
+import { EmptyGroupsIllustration } from '../assets/Illustrations';
 import React, { Component } from 'react';
 import { Card, Grid, Label, Button, Image, Icon, Modal, Popup, Form, Dropdown, TextArea } from 'semantic-ui-react';
 import ModalAddGroup from './modals/ModalAddGroup';
@@ -343,8 +344,7 @@ class GroupList extends Component {
         </Modal>
         <div>
           {this.props.admin ? (
-            <Card.Group itemsPerRow={3}>
-              {this.state.groups.map((group) => (
+            this.state.groups.length === 0 ? <EmptyGroupsIllustration title='No admin groups yet — click + Add Group to start a team' /> : <Card.Group itemsPerRow={3}>{this.state.groups.map((group) => (
                 <Group
                   key={group.id}
                   index={group.id}
@@ -369,8 +369,7 @@ class GroupList extends Component {
               ))}
             </Card.Group>
           ) : (
-            <Card.Group itemsPerRow={3}>
-              {this.state.mGroups.map((group) => (
+            this.state.mGroups.length === 0 ? <EmptyGroupsIllustration title='You have not joined any groups as a member yet' /> : <Card.Group itemsPerRow={3}>{this.state.mGroups.map((group) => (
                 <Group
                   key={group.id}
                   index={group.id}

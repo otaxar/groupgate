@@ -104,7 +104,7 @@ class User extends Component {
     return (
       <div className="ui card">
         <Card.Content>
-          <Image src={user_img} size='mini' floated='left' />
+          <Image src={this.props.avatar || user_img} size='mini' floated='left' style={{ borderRadius: '50%', objectFit: 'cover' }} />
 
           <Card.Header>
             { username } {"  "}
@@ -143,6 +143,7 @@ class User extends Component {
             udId={this.props.index}
             username={this.props.username}
             aboutMe={aboutMe}
+            avatar={this.props.avatar}
             totalRating={this.getTotal()}
             numOfVotes={this.state.ratings.length}
             skillsAvg={this.getSkillsAvg()}

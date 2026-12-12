@@ -123,13 +123,15 @@ class CourseList extends Component {
 
     return (
       <div>
-        <Popup
+        {this.props.edit ? (
+          <Popup
           trigger={
             <Button id='add' basic color='blue' onClick={this.show('blurring')}> + Add Course</Button>
           }
           content='Add a new course'
           size='tiny'
         />
+        ) : null}
         <Modal size='small' dimmer={dimmer} open={open} onClose={this.close} style={inlineStyle.modal} >
           <Modal.Header>+ Add Course</Modal.Header>
           <Modal.Content>
@@ -235,7 +237,7 @@ class CourseList extends Component {
               git={course.git}
               delete={this.deleteCourse}
               update={this.editCourse}
-              buttons={true}
+              buttons={Boolean(this.props.edit)}
             />
           ))}
         </Card.Group>

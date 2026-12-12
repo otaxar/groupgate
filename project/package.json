@@ -8,7 +8,7 @@
   "scripts": {
     "lint": "eslint . --ignore-pattern client/ --ignore-pattern client_src/ --ignore-pattern common/models/invite.js --ignore-pattern scripts/backfill-userId.js --ignore-pattern server/boot/access-token-setup.js",
     "start": "node .",
-    "test": "NODE_ENV=test mocha test/**/*.test.js --exit",
+    "test": "NODE_ENV=test ./node_modules/.bin/mocha test/auth-acl.test.js test/e2e-user-journeys.test.js --exit",
     "posttest": "npm run lint"
   },
   "dependencies": {

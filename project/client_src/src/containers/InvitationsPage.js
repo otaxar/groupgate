@@ -1,3 +1,4 @@
+import { EmptyInvitesIllustration } from '../assets/Illustrations';
 import React, { Component } from 'react';
 import { Card, Grid, Button, Label, Image, Icon, Modal } from 'semantic-ui-react';
 import ModalAnswerInvite from '../components/modals/ModalAnswerInvite';
@@ -163,7 +164,7 @@ class InvitationsPage extends Component {
           <Grid.Row>
             <Grid.Column width={8}>
               <h3>Sent Invitations</h3>
-              {filteredSent.map((invite) => (
+              {filteredSent.length === 0 ? <EmptyInvitesIllustration label='No sent invitations in this category' /> : filteredSent.map((invite) => (
                 <Card key={invite.id}>
                   <Card.Content>
                     <Card.Header>Invitation to {invite.toName || invite.toUdId}</Card.Header>
@@ -180,7 +181,7 @@ class InvitationsPage extends Component {
             </Grid.Column>
             <Grid.Column width={8}>
               <h3>Received Invitations</h3>
-              {filteredReceived.map((invite) => (
+              {filteredReceived.length === 0 ? <EmptyInvitesIllustration label='No received invitations in this category' /> : filteredReceived.map((invite) => (
                 <Card key={invite.id}>
                   <Card.Content>
                     <Card.Header>Invitation from {invite.fromName || invite.fromUdId}</Card.Header>

@@ -1,3 +1,4 @@
+import { AuthHeroIllustration } from '../assets/Illustrations';
 import React from 'react';
 import { Button, Form, Grid, Header, Message, Segment } from 'semantic-ui-react';
 import { Link } from 'react-router-dom';
@@ -80,8 +81,9 @@ class LoginForm extends React.Component {
 
     return React.createElement('div', { className: 'login-form' },
       React.createElement('style', null, styleContent),
-      React.createElement(Grid, { textAlign: 'center', style: { height: '100%' }, verticalAlign: 'middle' },
-        React.createElement(Grid.Column, { style: { maxWidth: 350 } },
+      React.createElement('div', { style: { padding: '10px 16px 32px 16px' } },
+        React.createElement(AuthHeroIllustration, { mode: 'login' }),
+        React.createElement('div', { style: { maxWidth: 380, margin: '0 auto', textAlign: 'center' } },
           React.createElement(Header, { as: 'h2', color: 'teal', textAlign: 'center' }, ' Sign into your account'),
           React.createElement(Form, { className: 'ui form center', onSubmit: this.onSubmit, loading: loading },
             React.createElement(Segment, { stacked: true },

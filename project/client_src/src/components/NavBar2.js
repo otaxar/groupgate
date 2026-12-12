@@ -73,7 +73,7 @@ class NavBar2 extends React.Component {
           
           <Menu.Menu position='right'>
             <Menu.Item color='blue'>
-              <Icon name='user' fitted color='blue' /> {email || username} ( {totalRating} % | {numOfVotes} ratings)
+              <Icon name='user' fitted color='blue' /> {username || email} ( {totalRating} % | {numOfVotes} ratings)
             </Menu.Item>
             <Menu.Item name='logout' icon='sign out' active={activeItem === 'logout'}
                     onClick={this.handleSignOut} />

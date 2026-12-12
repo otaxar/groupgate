@@ -23,6 +23,8 @@ class MyProfilePage extends Component {
     };
     this.enableEditing = this.enableEditing.bind(this);
     this.disableEditing = this.disableEditing.bind(this);
+    this.handleAvatarChange = this.handleAvatarChange.bind(this);
+    this.removeAvatar = this.removeAvatar.bind(this);
     this.onChange = this.onChange.bind(this);
     this.onSubmit = this.onSubmit.bind(this);
     this.validate = this.validate.bind(this);
@@ -41,6 +43,51 @@ class MyProfilePage extends Component {
     if (prevProps.ratingsLoaded !== this.props.ratingsLoaded) {
       this.setState({ ratingsLoaded: this.props.ratingsLoaded });
     }
+  }
+
+  handleAvatarChange(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const size = 200;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+        const udId = this.props.udId || (this.props.basicInfo && this.props.basicInfo.id);
+        if (!udId) return;
+        axiosInstance.patch('/userdetails/' + udId, { avatar: dataUrl })
+          .then((res) => {
+            const updated = Object.assign({}, this.props.basicInfo, res.data, { avatar: dataUrl });
+            this.setState({ basicInfo: updated });
+            if (this.props.onUpdateBasicInfo) this.props.onUpdateBasicInfo(updated);
+          })
+          .catch((err) => console.log('Cannot upload avatar:', err.response));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  removeAvatar() {
+    const udId = this.props.udId || (this.props.basicInfo && this.props.basicInfo.id);
+    if (!udId) return;
+    axiosInstance.patch('/userdetails/' + udId, { avatar: '' })
+      .then((res) => {
+        const updated = Object.assign({}, this.props.basicInfo, res.data, { avatar: '' });
+        this.setState({ basicInfo: updated });
+        if (this.props.onUpdateBasicInfo) this.props.onUpdateBasicInfo(updated);
+      })
+      .catch((err) => console.log('Cannot remove avatar:', err.response));
   }
 
   enableEditing() {
@@ -219,7 +266,30 @@ class MyProfilePage extends Component {
                     <div>
                       <Card fluid>
                         <Card.Content>
-                          <Image src={user_img} size='mini' floated='left' />
+                          <Button basic size='mini' floated='right' title='Edit profile' onClick={this.enableEditing}>
+                            <Icon name='pencil' />
+                          </Button>
+                          <div style={{ float: 'left', marginRight: '14px', textAlign: 'center' }}>
+                            <Image
+                              src={basicInfo.avatar || user_img}
+                              style={{ width: '72px', height: '72px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #d4d4d5' }}
+                            />
+                            <input
+                              ref={(el) => { this.avatarInput = el; }}
+                              type='file'
+                              accept='image/*'
+                              style={{ display: 'none' }}
+                              onChange={this.handleAvatarChange}
+                            />
+                            <div style={{ marginTop: '6px' }}>
+                              <Button size='mini' basic color='teal' compact onClick={() => this.avatarInput && this.avatarInput.click()}>
+                                <Icon name='camera' /> Photo
+                              </Button>
+                              {basicInfo.avatar && (
+                                <Button size='mini' basic color='red' compact icon='trash' title='Remove photo' onClick={this.removeAvatar} />
+                              )}
+                            </div>
+                          </div>
                           <Card.Header>
                             <h1>{basicInfo.username}</h1>
                           </Card.Header>
@@ -228,16 +298,7 @@ class MyProfilePage extends Component {
                         <Card.Content>
                           <span> <b>About Me:</b> {basicInfo.aboutMe} </span>
                         </Card.Content>
-                        <Card.Content>
-                          <Card.Meta>
-                            Rating: {Array.isArray(ratings) && ratings.length > 0
-                              ? (ratings.reduce((a, r) => a + (Number(r.avg) || 0), 0) / ratings.length).toFixed(1)
-                              : (basicInfo.totalRating || 0)}% | {Array.isArray(ratings) ? ratings.length : (basicInfo.numOfVotes || 0)} votes
-                          </Card.Meta>
-                          <Button basic color='blue' onClick={this.enableEditing}>
-                            <Icon name='pencil' /> Edit
-                          </Button>
-                        </Card.Content>
+                        
                       </Card>
                     </div>
                   )}

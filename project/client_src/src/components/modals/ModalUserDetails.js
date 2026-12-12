@@ -84,7 +84,7 @@ class ModalUserDetails extends Component {
                     <Grid.Column width={16}>
                       <Card fluid>
                         <Card.Content>
-                          <Image src={user_img} size='mini' floated='left'/>
+                          <Image src={this.props.avatar || user_img} size='mini' floated='left' style={{ borderRadius: '50%', objectFit: 'cover' }} />
 
                           <Card.Header>
                             { this.props.username } {"  "}
@@ -152,12 +152,12 @@ class ModalUserDetails extends Component {
                     <div className='header'><Icon name='users' color='blue'/>Groups</div>
                      <Divider fitted />
                      <GroupList udId={ this.props.udId  }
-                                currName={this.props.userame}
+                                currName={this.props.username}
                                 admin={true}
                                 buttons={false}
                                 rButtons={false}/>
                      <GroupList udId={ this.props.udId  }
-                                currName={this.props.userame}
+                                currName={this.props.username}
                                 admin={false}
                                 buttons={false}
                                 rButtons={false}/>

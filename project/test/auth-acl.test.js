@@ -1,3 +1,4 @@
+process.env.NODE_ENV = 'test';
 "use strict";
 
 const request = require('supertest');
