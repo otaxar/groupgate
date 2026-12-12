@@ -52,3 +52,4 @@ npm test
    - **Groups w/ Member Rights Only:** View joined groups, see group admins/members, and rate teammates once per project.
 4. **Other Users:** Browse registered users with avatar previews and course tags, filter users by course, inspect full user details, and invite users to owned groups.
 5. **Invitations:** View sent and received invitations, filter by status (`All`, `Pending`, `Accepted`, `Declined`), cancel pending sent invites, and accept or decline received invites.
+6. **Peer Ratings & Reputation:** Rate group teammates across four criteria (**Skills**, **Communication**, **Time Management**, and **Activity**); ratings are locked after submission (`Members rated`) to prevent duplicate votes and immediately update each member's overall and category averages across **My Profile** and **Other Users**.
