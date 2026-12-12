@@ -9,9 +9,7 @@ COPY project/ ./
 
 WORKDIR /app/project/client_src
 RUN npm install --legacy-peer-deps && \
-    NODE_OPTIONS=--openssl-legacy-provider npm run build && \
-    rm -rf ../client/* && \
-    cp -r build/* ../client/
+    npm run build
 
 WORKDIR /app/project
 EXPOSE 3000

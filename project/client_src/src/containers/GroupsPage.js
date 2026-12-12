@@ -2,7 +2,7 @@ import React, { Component } from 'react';
 import { Divider } from 'semantic-ui-react';
 import GroupList from '../components/GroupList';
 
-const HeaderStyle:any = { fontSize: '22px', };
+const HeaderStyle = { fontSize: '22px', };
 
 class GroupsPage extends Component {                  // TODO: convert to stateless component
   constructor (props) {
